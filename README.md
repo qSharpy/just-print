@@ -12,7 +12,7 @@ Print documents and photos from your phone. No ads, no account, nothing leaves y
 <img src="docs/screens/05-printed.png" width="19%" alt="The printed page coming out of the slot">
 </p>
 
-- Finds printers on your Wi-Fi, or takes an address you type
+- Finds printers on your Wi-Fi, or connects to an address you type
 - Opens PDFs and photos, or receives them from the share menu
 - Shows every page on the paper it will print on
 - Prints only the pages you choose, for example 1-3, 5
