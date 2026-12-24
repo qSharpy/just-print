@@ -69,71 +69,12 @@ jobs:
           name: JustPrint-android
           path: JustPrint.apk
 
-  ios:
-        description: Also build the iOS app (macOS minutes cost ten times more on private repositories)
-        type: boolean
-        default: true
-
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
-env:
-  FLUTTER_VERSION: 3.50.4
-
-jobs:
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 21
-      - name: Install Flutter
-        run: |
-          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - run: flutter pub get
-      - run: flutter analyze
-      - name: Install a simulated printer for the tests
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq cups-ipp-utils avahi-daemon libcups2-dev
-          sudo systemctl start avahi-daemon
-      - run: flutter test --concurrency=1
-      - name: Set up the release key
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE" ]; then
-            echo "::warning::No release key set, signing with a throwaway debug key. Updates will need an uninstall first."
-            exit 0
-          fi
-          echo "$KEYSTORE" | base64 -d > android/release.jks
-          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=justprint\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > android/key.properties
-      - run: flutter build apk --release --build-number ${{ github.run_number }}
-      - name: Check the APK
-        run: |
-          mv build/app/outputs/flutter-apk/app-release.apk JustPrint.apk
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" verify --print-certs JustPrint.apk
-          "$BT/aapt2" dump badging JustPrint.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission|native-code"
-          ls -l JustPrint.apk
-      - uses: actions/upload-artifact@v7
-        with:
-          name: JustPrint-android
-          path: JustPrint.apk
-
   android-emulator:
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -145,7 +86,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo apt-get update -q && sudo apt-get install -yq cups-ipp-utils avahi-daemon libcups2-dev
           sudo systemctl start avahi-daemon
-          mkdir -p spool
+          mkdir -p spool "$ANDROID_AVD_HOME"
           nohup ippeveprinter -r off -n localhost -p 8631 -d "$PWD/spool" -k -a tool/xerox3025.conf "Simulated Xerox" > printer.log 2>&1 &
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
           IMAGE="system-images;android-35;google_apis;x86_64"
@@ -153,9 +94,14 @@ jobs:
           "$SDK/sdkmanager" "$IMAGE" "platform-tools" "emulator" > /dev/null
           echo no | "$SDK/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > emulator.log 2>&1 &
-          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
-          sleep 15
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > emulator.log 2>&1 &
+          PHONE=$!
+          for _ in $(seq 100); do
+            if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then sleep 15; exit 0; fi
+            kill -0 $PHONE 2>/dev/null || break
+            sleep 3
+          done
+          echo "The emulator did not start:"; tail -40 emulator.log; df -h . /home; exit 1
       - name: The app starts
         run: tool/android_smoke.sh start
       - name: A PDF opened from another app is shown
