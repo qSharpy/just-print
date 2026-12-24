@@ -56,6 +56,15 @@ Release? newestRelease(Object? json, Version installed) {
   return best;
 }
 
+/// This app's own version, such as "0.2.0". Null where the phone side does not say, as in tests.
+Future<String?> installedVersion() async {
+  try {
+    return await Updates._phone.invokeMethod<String>('version');
+  } catch (_) {
+    return null;
+  }
+}
+
 enum UpdateStep { available, downloading, downloaded, downloadFailed, installFailed }
 
 class Updates extends ChangeNotifier {

@@ -5,6 +5,10 @@ New in this version:
 - When the printer does not answer, tap it: the app helps you to change to another Wi-Fi. On Android, **Change Wi-Fi** opens the phone's list on top of the app. When the printer answers there, the app says so by itself.
 - You can note which Wi-Fi a printer is on. When it does not answer, the app then says which one to choose.
 - A printer that is switched on later is noticed without leaving the app.
+- Swiped a print off the list by mistake? **Undo** brings it back.
+- The home screen shows the installed version beside the title.
+
+Phones with 0.2.0 or newer on Android are offered this version by the app. Older versions need to be updated by hand once.
 
 What has been tried:
 

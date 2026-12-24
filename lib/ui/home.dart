@@ -52,7 +52,8 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = AppScope.of(context).store;
+    final scope = AppScope.of(context);
+    final store = scope.store;
     final theme = Theme.of(context);
     final recent = store.history.take(4).toList();
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -72,20 +73,38 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown, // Makes room for the update button on small phones.
-                                  child: Text(
-                                    'Just Print',
-                                    style: TextStyle(
-                                      fontSize: 34,
-                                      height: 1.1,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -1.2,
-                                      color: Inks.black,
-                                    ),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                                    textBaseline: TextBaseline.alphabetic,
+                                    children: [
+                                      const Text(
+                                        'Just Print',
+                                        style: TextStyle(
+                                          fontSize: 34,
+                                          height: 1.1,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -1.2,
+                                          color: Inks.black,
+                                        ),
+                                      ),
+                                      if (scope.version case final version?) ...[
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'v$version',
+                                          key: const Key('version'),
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                            color: Color(0xcc101418), // Inks.black, a little quieter.
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
                               ),

@@ -118,6 +118,7 @@ class Store extends ChangeNotifier {
           s.history.add(HistoryEntry.fromJson(e as Map<String, Object?>, s._prints));
         } catch (_) {} // One unreadable entry should not lose the others.
       }
+      await s._sweep({for (final e in j['history'] as List? ?? []) (e as Map)['id']});
     } catch (_) {} // First start, or a damaged file: begin empty.
     return s;
   }
@@ -222,10 +223,32 @@ class Store extends ChangeNotifier {
     await _save();
   }
 
-  Future<void> removePrint(HistoryEntry e) async {
+  /// Takes a print off the list but keeps its files, so that [restorePrint] can bring it back.
+  /// [forgetPrint] ends that. If the app closes before, the next start does it.
+  Future<void> removePrint(HistoryEntry e) {
     history = [...history.where((h) => h.id != e.id)];
-    await _deleteFiles(e);
-    await _save();
+    return _save();
+  }
+
+  Future<void> restorePrint(HistoryEntry e) {
+    if (history.any((h) => h.id == e.id)) return Future.value();
+    final older = history.indexWhere((h) => h.time.isBefore(e.time));
+    history = [...history]..insert(older < 0 ? history.length : older, e);
+    return _save();
+  }
+
+  /// Deletes the files of a removed print, unless it is back on the list.
+  Future<void> forgetPrint(HistoryEntry e) async {
+    if (!history.any((h) => h.id == e.id)) await _deleteFiles(e);
+  }
+
+  /// Deletes files left by prints that were removed just before the app closed.
+  Future<void> _sweep(Set<Object?> listed) async {
+    try {
+      await for (final d in Directory(_prints).list()) {
+        if (!listed.contains(p.basename(d.path))) await d.delete(recursive: true);
+      }
+    } on FileSystemException catch (_) {} // No prints yet. Otherwise the next start tries again.
   }
 
   Future<void> clearHistory() async {

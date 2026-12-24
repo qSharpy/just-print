@@ -41,6 +41,22 @@ class HistoryTile extends StatelessWidget {
     await openForPrinting(context, entry.files, pages: entry.pages, settings: entry.settings);
   }
 
+  /// Takes the print off the list. Its files go only once the chance to undo has passed.
+  void _remove(BuildContext context) {
+    final store = AppScope.read(context).store;
+    unawaited(store.removePrint(entry));
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final bar = messenger.showSnackBar(
+      SnackBar(
+        content: Text(context.l.printRemoved(entry.title), maxLines: 2, overflow: TextOverflow.ellipsis),
+        duration: const Duration(seconds: 6),
+        persist: MediaQuery.accessibleNavigationOf(context), // A screen reader needs longer to get to the button.
+        action: SnackBarAction(label: context.l.undo, onPressed: () => unawaited(store.restorePrint(entry))),
+      ),
+    );
+    unawaited(bar.closed.then((_) => store.forgetPrint(entry)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -54,7 +70,7 @@ class HistoryTile extends StatelessWidget {
         padding: const EdgeInsets.only(right: 24),
         child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
       ),
-      onDismissed: (_) => AppScope.read(context).store.removePrint(entry),
+      onDismissed: (_) => _remove(context),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
         leading: Container(
@@ -168,7 +184,9 @@ class HistoryScreen extends StatelessWidget {
         ],
       ),
     );
-    if (yes == true && context.mounted) await AppScope.read(context).store.clearHistory();
+    if (yes != true || !context.mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar(); // Nothing is left to undo.
+    await AppScope.read(context).store.clearHistory();
   }
 
   @override

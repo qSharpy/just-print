@@ -12,6 +12,12 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    IncomingFiles.shared.attach(engineBridge.applicationRegistrar.messenger())
+    let messenger = engineBridge.applicationRegistrar.messenger()
+    IncomingFiles.shared.attach(messenger)
+    // The app shows its version. Installing updates is for Android only.
+    FlutterMethodChannel(name: "just_print/update", binaryMessenger: messenger).setMethodCallHandler { call, result in
+      guard call.method == "version" else { return result(FlutterMethodNotImplemented) }
+      result(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+    }
   }
 }
