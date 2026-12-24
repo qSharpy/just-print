@@ -1,0 +1,17 @@
+name: Flutter
+description: Installs Flutter and the app's packages
+inputs:
+  version:
+    description: Flutter's release tag
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        git clone --depth 1 -b "$VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+        echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+    - shell: bash
+      run: flutter pub get
