@@ -37,7 +37,7 @@ open-pdf)
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/document.pdf >/dev/null
   adb shell am start -W -a android.intent.action.VIEW_DOWNLOADS
   wait_for "document.pdf"
-  tap "document.pdf"
+  tap 'text="document.pdf"'
   sleep 4
   if screen | grep -q "Just once"; then tap "Just Print"; sleep 2; tap "Just once" || true; fi
   wait_for "Page 1 of 3"
@@ -62,7 +62,7 @@ print)
   sleep 5
   adb shell dumpsys activity activities | grep -E "topResumedActivity|ACTION|act=" | head -5
   wait_for "document.pdf"
-  tap "document.pdf"
+  tap 'text="document.pdf"'
   sleep 2
   if screen | grep -qE 'text="(Select|Open|SELECT|OPEN)"'; then tap 'text="\(Select\|Open\)"'; fi
   wait_for "Print 3 pages"
