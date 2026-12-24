@@ -39,7 +39,12 @@ open-pdf)
   wait_for "document.pdf"
   tap 'text="document.pdf"'
   sleep 4
-  if screen | grep -q "Just once"; then tap "Just Print"; sleep 2; tap "Just once" || true; fi
+  # Android's "Open with" sheet comes in two shapes and ignores taps while it slides in.
+  for _ in 1 2 3 4; do
+    screen | grep -q "Just once" || break
+    tap 'text="[^"]*Just Print"'; sleep 2
+    if screen | grep -q "Just once"; then tap "Just once"; sleep 3; fi
+  done
   wait_for "Page 1 of 3"
   adb shell input keyevent KEYCODE_BACK
   sleep 2
