@@ -1,0 +1,8 @@
+name: Emulator trial
+on:
+  push:
+    branches: [emulator-test]
+permissions:
+  contents: read
+  actions: read
+jobs:
