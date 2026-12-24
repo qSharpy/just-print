@@ -25,7 +25,7 @@ Print documents and photos from your phone. No ads, no account, your files never
 
 Needs Android 7 or newer.
 
-1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download **JustPrint.apk** from the newest one.
+1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download the **.apk** file from the newest one, such as **JustPrint-0.2.1.apk**.
 2. Tap the downloaded file.
 3. Android asks whether your browser or file app may install apps. Allow it, go back and tap **Install**. If Play Protect warns that it does not know the app, choose to install anyway.
 
@@ -90,7 +90,7 @@ The app draws each page itself, in the exact pixels the printer asks for, and se
 
 ### Release
 
-To release, publish a new release on GitHub with a tag such as `v0.2.0`; the build adds both files to it. Raise `version` in `pubspec.yaml` to the same number first: phones compare it with the tag, and offer the update once **JustPrint.apk** is attached. Pre-releases count. Pushing to `main` builds the APK. Put `[ios]` in the commit message, or start the workflow by hand to build for iPhone too.
+To release, publish a new release on GitHub with a tag such as `v0.2.0`; the build adds both files to it. Raise `version` in `pubspec.yaml` to the same number first: phones compare it with the tag, and offer the update once the build has attached **JustPrint-X.Y.Z.apk**. Keep the 0.2.1 release: phones with 0.2.0 only know the old file name **JustPrint.apk** and update through it. Pre-releases count. Pushing to `main` builds the APK. Put `[ios]` in the commit message, or start the workflow by hand to build for iPhone too.
 
 ### Signing the Android app
 

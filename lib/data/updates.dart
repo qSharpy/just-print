@@ -35,18 +35,20 @@ class Release {
 }
 
 /// The newest release in GitHub's list that is newer than [installed]. A release appears before its
-/// build has finished, so those without a finished JustPrint.apk are passed over. Releases marked
+/// build has finished, so those without a finished app are passed over. Releases marked
 /// as pre-release count, because every early version is one.
 Release? newestRelease(Object? json, Version installed) {
   Release? best;
   for (final r in (json as List).cast<Map<String, Object?>>()) {
     final version = parseVersion('${r['tag_name']}');
     if (version == null || r['draft'] == true || !isNewer(version, best?.version ?? installed)) continue;
+    // Files carry the version in their name since 0.2.1. Before that it was only JustPrint.apk.
+    final names = {'JustPrint-${version.$1}.${version.$2}.${version.$3}.apk', 'JustPrint.apk'};
     for (final a in (r['assets'] as List? ?? []).cast<Map<String, Object?>>()) {
       final url = Uri.tryParse('${a['browser_download_url']}');
       final digest = RegExp(r'^sha256:([0-9a-f]{64})$').firstMatch('${a['digest']}');
       final size = a['size'];
-      if (a['name'] != 'JustPrint.apk' || a['state'] != 'uploaded') continue;
+      if (!names.contains(a['name']) || a['state'] != 'uploaded') continue;
       if (url == null || digest == null || size is! int || size <= 0) continue;
       best = Release(version: version, url: url, size: size, sha256: digest[1]!);
     }
