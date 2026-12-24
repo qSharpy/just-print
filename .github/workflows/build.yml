@@ -109,7 +109,7 @@ jobs:
           "$SDK/sdkmanager" "$IMAGE" "platform-tools" "emulator" > /dev/null
           echo no | "$SDK/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > emulator.log 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -dns-server 8.8.8.8,1.1.1.1 -gpu swiftshader_indirect > emulator.log 2>&1 &
           PHONE=$!
           for _ in $(seq 100); do
             if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then sleep 15; exit 0; fi
@@ -127,6 +127,12 @@ jobs:
           if ! curl -sf -o /dev/null https://api.github.com/repos/qSharpy/just-print/releases; then
             echo "::warning::Update not tried: GitHub is limiting this machine."; exit 0
           fi
+          # The emulated phone sometimes has no internet at all, which says nothing about the app.
+          for _ in $(seq 20); do
+            if adb shell ping -c 1 -W 2 api.github.com 2>&1 | grep -q "^PING"; then ONLINE=1; break; fi
+            sleep 3
+          done
+          if [ -z "${ONLINE:-}" ]; then echo "::warning::Update not tried: the emulated phone has no internet."; exit 0; fi
           tool/android_smoke.sh update
       - name: The app starts
         run: tool/android_smoke.sh start
