@@ -4,7 +4,9 @@ import '../engine/document.dart';
 import '../engine/job.dart';
 import '../engine/layout.dart';
 import '../engine/printer.dart';
+import '../l10n/l10n.dart';
 import 'paper.dart';
+import 'theme.dart';
 
 typedef EditResult = ({PageEdit edit, bool everyPage});
 
@@ -75,19 +77,19 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
       appBar: AppBar(
         backgroundColor: scheme.surfaceContainerHigh,
         leading: IconButton(
-          tooltip: 'Discard changes',
+          tooltip: context.l.discardChanges,
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Adjust'),
+        title: ShrinkLabel(context.l.adjust),
         actions: [
-          TextButton(onPressed: _edit.isPlain ? null : () => _set(const PageEdit()), child: const Text('Reset')),
+          TextButton(onPressed: _edit.isPlain ? null : () => _set(const PageEdit()), child: Text(context.l.reset)),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: TextButton(
               key: const Key('done'),
               onPressed: () => Navigator.pop<EditResult>(context, (edit: _edit, everyPage: _everyPage)),
-              child: const Text('Done'),
+              child: Text(context.l.done),
             ),
           ),
         ],
@@ -138,6 +140,7 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
                     controller: _tabs,
                     onTap: (_) => setState(() {}),
                     dividerColor: Colors.transparent,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 8),
                     labelColor: scheme.onSurface,
                     unselectedLabelColor: scheme.onSurfaceVariant,
                     indicatorColor: scheme.secondary,
@@ -146,10 +149,10 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
-                    tabs: const [
-                      Tab(text: 'Place'),
-                      Tab(text: 'Look'),
-                      Tab(text: 'Light'),
+                    tabs: [
+                      Tab(child: ShrinkLabel(context.l.place)),
+                      Tab(child: ShrinkLabel(context.l.look)),
+                      Tab(child: ShrinkLabel(context.l.light)),
                     ],
                   ),
                   SizedBox(
@@ -165,7 +168,7 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
                       dense: true,
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                      title: Text('Use on all ${widget.pageCount} pages', style: const TextStyle(fontSize: 15)),
+                      title: Text(context.l.useOnAllPages(widget.pageCount), style: const TextStyle(fontSize: 15)),
                       value: _everyPage,
                       onChanged: (v) => setState(() => _everyPage = v!),
                     ),
@@ -190,10 +193,10 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
             width: double.infinity,
             child: SegmentedButton<FitMode>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: FitMode.fit, label: _Label('Fit')),
-                ButtonSegment(value: FitMode.fill, label: _Label('Fill')),
-                ButtonSegment(value: FitMode.actual, label: _Label('Real size')),
+              segments: [
+                ButtonSegment(value: FitMode.fit, label: ShrinkLabel(context.l.fit)),
+                ButtonSegment(value: FitMode.fill, label: ShrinkLabel(context.l.fill)),
+                ButtonSegment(value: FitMode.actual, label: ShrinkLabel(context.l.realSize)),
               ],
               selected: {_edit.mode},
               onSelectionChanged: (s) => _set(_edit.copyWith(mode: s.first, zoom: 1, offset: Offset.zero)),
@@ -214,7 +217,7 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
                     ),
                   ),
                   icon: const Icon(Icons.rotate_90_degrees_cw_outlined, size: 20),
-                  label: const _Label('Turn'),
+                  label: ShrinkLabel(context.l.turn),
                 ),
               ),
               const SizedBox(width: 12),
@@ -223,7 +226,7 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
                   key: const Key('orientation'),
                   onPressed: () => _set(_edit.copyWith(landscape: () => !landscape, offset: Offset.zero)),
                   icon: Icon(landscape ? Icons.crop_portrait : Icons.crop_landscape, size: 20),
-                  label: _Label(landscape ? 'Upright' : 'Sideways'),
+                  label: ShrinkLabel(landscape ? context.l.upright : context.l.sideways),
                 ),
               ),
             ],
@@ -233,12 +236,12 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
     );
   }
 
-  static const _names = {
-    Tone.color: 'Original',
-    Tone.grey: 'Grey',
-    Tone.ink: 'Clean text',
-    Tone.warm: 'Warm',
-    Tone.cool: 'Cool',
+  String _name(Tone tone) => switch (tone) {
+    Tone.color => context.l.toneOriginal,
+    Tone.grey => context.l.grey,
+    Tone.ink => context.l.toneCleanText,
+    Tone.warm => context.l.toneWarm,
+    Tone.cool => context.l.toneCool,
   };
 
   Widget _look() {
@@ -285,7 +288,7 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      _names[tone]!,
+                      _name(tone),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: _edit.tone == tone ? FontWeight.w700 : FontWeight.w500,
@@ -303,7 +306,10 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
   Widget _light() {
     Widget slider(String name, double value, PageEdit Function(double) change) => Row(
       children: [
-        SizedBox(width: 92, child: Text(name, style: const TextStyle(fontSize: 15))),
+        SizedBox(
+          width: 92,
+          child: Align(alignment: Alignment.centerLeft, child: ShrinkLabel(name, size: 15)),
+        ),
         Expanded(
           child: Slider(
             value: value,
@@ -326,20 +332,11 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
       child: Column(
         children: [
-          slider('Brightness', _edit.brightness, (v) => _edit.copyWith(brightness: v)),
-          slider('Contrast', _edit.contrast, (v) => _edit.copyWith(contrast: v)),
-          slider('Colour', _edit.saturation, (v) => _edit.copyWith(saturation: v)),
+          slider(context.l.brightness, _edit.brightness, (v) => _edit.copyWith(brightness: v)),
+          slider(context.l.contrast, _edit.contrast, (v) => _edit.copyWith(contrast: v)),
+          slider(context.l.saturation, _edit.saturation, (v) => _edit.copyWith(saturation: v)),
         ],
       ),
     );
   }
-}
-
-/// A button label that shrinks rather than breaks when the phone's text size is large.
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) =>
-      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, softWrap: false));
 }

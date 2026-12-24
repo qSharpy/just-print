@@ -1,6 +1,8 @@
 /// Paper sizes, in hundredths of a millimetre as IPP counts them.
 library;
 
+import '../l10n/l10n.dart';
+
 class Paper {
   const Paper(this.keyword, this.label, this.width, this.height);
 
@@ -8,6 +10,9 @@ class Paper {
   final String keyword;
   final String label;
   final int width, height;
+
+  /// Most sizes have the same name in every language.
+  String name(AppLocalizations l) => keyword == 'iso_dl_110x220mm' ? l.paperEnvelopeDl : label;
 
   double get aspect => width / height;
 

@@ -81,3 +81,15 @@ ThemeData appTheme(Brightness brightness) {
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
   );
 }
+
+/// A button label that shrinks rather than breaks when the phone's text size is large.
+class ShrinkLabel extends StatelessWidget {
+  const ShrinkLabel(this.text, {super.key, this.size});
+  final String text;
+  final double? size;
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, softWrap: false, style: TextStyle(fontSize: size)),
+  );
+}

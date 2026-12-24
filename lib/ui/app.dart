@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../engine/document.dart';
 import '../engine/printer.dart';
+import '../l10n/l10n.dart';
 import 'home.dart';
 import 'preview.dart';
 import 'theme.dart';
@@ -137,12 +138,12 @@ class _JustPrintAppState extends State<JustPrintApp> with WidgetsBindingObserver
     final context = _navigator.currentContext;
     if (context == null || !context.mounted) return;
     if (call.method == 'failed') {
-      say(context, 'That file could not be read.');
+      say(context, context.l.fileNotRead);
       return;
     }
     final files = <SourceFile>[
       for (final f in (call.arguments as List).cast<Map<Object?, Object?>>())
-        await SourceFile.detect('${f['path']}', name: '${f['name']}'),
+        await SourceFile.detect('${f['path']}', name: '${f['name'] ?? context.l.sharedFile}'),
     ];
     if (files.isEmpty || !context.mounted) return;
     await openForPrinting(context, files);
@@ -160,13 +161,22 @@ class _JustPrintAppState extends State<JustPrintApp> with WidgetsBindingObserver
     store: widget.store,
     printerStatus: _status,
     temp: widget.temp,
-    child: MaterialApp(
-      title: 'Just Print',
-      navigatorKey: _navigator,
-      debugShowCheckedModeBanner: false,
-      theme: appTheme(Brightness.light),
-      darkTheme: appTheme(Brightness.dark),
-      home: const HomeScreen(),
+    child: ListenableBuilder(
+      listenable: widget.store,
+      builder: (_, _) => MaterialApp(
+        title: 'Just Print',
+        navigatorKey: _navigator,
+        debugShowCheckedModeBanner: false,
+        locale: switch (widget.store.language) {
+          final code? => Locale(code),
+          null => null,
+        },
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: appTheme(Brightness.light),
+        darkTheme: appTheme(Brightness.dark),
+        home: const HomeScreen(),
+      ),
     ),
   );
 }

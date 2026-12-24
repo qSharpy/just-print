@@ -1,0 +1,485 @@
+{
+  "@@locale": "en",
+  "languageName": "English",
+  "@languageName": {
+    "description": "This language's own name, as shown in the list of languages."
+  },
+  "cancel": "Cancel",
+  "done": "Done",
+  "language": "Language",
+  "phoneLanguage": "Same as the phone",
+  "photos": "Photos",
+  "files": "Files",
+  "photosNotOpened": "The photos could not be opened.",
+  "fileNotOpened": "That file could not be opened.",
+  "fileNotRead": "That file could not be read.",
+  "sharedFile": "Shared file",
+  "@sharedFile": {
+    "description": "Name of a file that another app handed over without a name."
+  },
+  "shareHint": "You can also share a PDF or photo to Just Print from any other app.",
+  "recentPrints": "Recent prints",
+  "seeAll": "See all",
+  "chooseSomething": "Choose something\nto print",
+  "chooseYourPrinter": "Choose your printer",
+  "tapToFind": "Tap to find it on your Wi-Fi",
+  "connecting": "Connecting",
+  "notAnswering": "Not answering. Is it switched on?",
+  "printing": "Printing",
+  "@printing": {
+    "description": "The printer is printing right now."
+  },
+  "ready": "Ready",
+  "@ready": {
+    "description": "The printer is idle."
+  },
+  "today": "Today {time}",
+  "@today": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "yesterday": "Yesterday {time}",
+  "@yesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMonth": "{date}",
+  "@dayMonth": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "d MMM",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "dayMonthYear": "{date}",
+  "@dayMonthYear": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "d MMM y",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "pageCount": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@pageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copyCount": "{count, plural, =1{1 copy} other{{count} copies}}",
+  "@copyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noLongerOnPhone": "\"{file}\" is no longer on this phone.",
+  "@noLongerOnPhone": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "didNotPrintShort": "did not print",
+  "@didNotPrintShort": {
+    "description": "After a time, as in \"Today 12:30, did not print\"."
+  },
+  "cancelledShort": "cancelled",
+  "@cancelledShort": {
+    "description": "After a time, as in \"Today 12:30, cancelled\"."
+  },
+  "printAgain": "Print {file} again",
+  "@printAgain": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clearQuestion": "Clear all prints?",
+  "clearDetail": "This removes the list and the copies kept on this phone. The original files stay.",
+  "keep": "Keep",
+  "clear": "Clear",
+  "clearAll": "Clear all",
+  "yourPrints": "Your prints",
+  "nothingPrinted": "Nothing printed yet.",
+  "printers": "Printers",
+  "notSeen": "Not seen just now",
+  "forgetPrinter": "Forget {printer}",
+  "@forgetPrinter": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "noPrinterFound": "No printer found. Check that the printer is on and that this phone uses the same Wi-Fi, not mobile data or a guest network.",
+  "lookingForPrinters": "Looking for printers on your Wi-Fi.",
+  "searchDeeper": "Search deeper",
+  "enterAddress": "Enter address",
+  "printerDidNotAnswer": "{printer} did not answer. Check that it is on and on this Wi-Fi.",
+  "@printerDidNotAnswer": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingAnswered": "Nothing answered at this address.",
+  "printerAddress": "Printer address",
+  "addressHelp": "The printer shows it on its network page.",
+  "connect": "Connect",
+  "fileCouldNotOpen": "This file could not be opened.",
+  "pdfLocked": "This PDF is locked",
+  "password": "Password",
+  "wrongPassword": "That password did not work.",
+  "open": "Open",
+  "notAnsweringYet": "The printer is not answering yet. Check that it is on.",
+  "preparingPages": "Preparing the pages.",
+  "phoneDialogFailed": "The phone's print dialog could not be opened.",
+  "usePhoneDialog": "Use the phone's print dialog",
+  "printWithPhone": "Print with the phone's dialog",
+  "more": "More",
+  "@more": {
+    "description": "Tooltip of the menu with more options."
+  },
+  "pageWillPrint": "Page {page}, will print",
+  "@pageWillPrint": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pageLeftOut": "Page {page}, left out",
+  "@pageLeftOut": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "leaveOutPage": "Leave out page {page}",
+  "@leaveOutPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "printPage": "Print page {page}",
+  "@printPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pageOf": "Page {page} of {count}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "printingAll": "Printing all",
+  "@printingAll": {
+    "description": "Button that says which pages are chosen: all of them."
+  },
+  "noneChosen": "None chosen",
+  "@noneChosen": {
+    "description": "Button that says which pages are chosen: none."
+  },
+  "printingRange": "Printing {range}",
+  "@printingRange": {
+    "description": "Button that says which pages are chosen, for example 1-3, 5.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "blackAndWhitePrinter": "Black and white printer",
+  "chooseAPrinter": "Choose a printer",
+  "printPages": "{count, plural, =1{Print} other{Print {count} pages}}",
+  "@printPages": {
+    "description": "The main button. With one page it only says Print.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "printerNotAnswering": "{printer} is not answering",
+  "@printerNotAnswering": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "onPrinter": "on {printer}",
+  "@onPrinter": {
+    "description": "Below Print or Printing: the printer that is used.",
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "fewerCopies": "Fewer copies",
+  "moreCopies": "More copies",
+  "colour": "Colour",
+  "@colour": {
+    "description": "Print in colour, next to Grey."
+  },
+  "grey": "Grey",
+  "paperSize": "Paper size",
+  "paperType": "Paper type",
+  "printerDecides": "Printer decides",
+  "@printerDecides": {
+    "description": "Paper type: the printer chooses."
+  },
+  "quality": "Quality",
+  "qualityDraft": "Draft",
+  "qualityNormal": "Normal",
+  "qualityBest": "Best",
+  "borderless": "Borderless",
+  "borderlessDetail": "Print to the edge of the paper",
+  "bothSides": "Both sides",
+  "paperEnvelopeDl": "DL envelope",
+  "mediaAuto": "Automatic",
+  "mediaPlain": "Plain paper",
+  "mediaPhoto": "Photo paper",
+  "mediaGlossy": "Glossy photo paper",
+  "mediaHighGloss": "High gloss photo paper",
+  "mediaSemiGloss": "Semi-gloss photo paper",
+  "mediaMatte": "Matte photo paper",
+  "mediaCard": "Card",
+  "mediaEnvelope": "Envelope",
+  "mediaLabels": "Labels",
+  "mediaTransparency": "Transparency",
+  "pagesToPrint": "Pages to print",
+  "all": "All",
+  "odd": "Odd",
+  "even": "Even",
+  "pages": "Pages",
+  "rangeExample": "For example 1-3, 5",
+  "rangeError": "Use page numbers from 1 to {count}.",
+  "@rangeError": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usePages": "{count, plural, =1{Use 1 page} other{Use {count} pages}}",
+  "@usePages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filesTogether": "{first} and {count} more",
+  "@filesTogether": {
+    "description": "Title of several files opened together.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjust": "Adjust",
+  "discardChanges": "Discard changes",
+  "reset": "Reset",
+  "place": "Place",
+  "@place": {
+    "description": "Tab with where the content sits on the paper."
+  },
+  "look": "Look",
+  "@look": {
+    "description": "Tab with colour looks."
+  },
+  "light": "Light",
+  "@light": {
+    "description": "Tab with brightness and contrast."
+  },
+  "useOnAllPages": "Use on all {count} pages",
+  "@useOnAllPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fit": "Fit",
+  "fill": "Fill",
+  "realSize": "Real size",
+  "turn": "Turn",
+  "upright": "Upright",
+  "@upright": {
+    "description": "Portrait paper."
+  },
+  "sideways": "Sideways",
+  "@sideways": {
+    "description": "Landscape paper."
+  },
+  "toneOriginal": "Original",
+  "toneCleanText": "Clean text",
+  "toneWarm": "Warm",
+  "toneCool": "Cool",
+  "brightness": "Brightness",
+  "contrast": "Contrast",
+  "saturation": "Colour",
+  "@saturation": {
+    "description": "Slider for how strong the colours are."
+  },
+  "cancelling": "Cancelling",
+  "preparingYourPages": "Preparing your pages",
+  "sendingToPrinter": "Sending to the printer",
+  "printed": "Printed",
+  "collectFrom": "Collect it from {printer}.",
+  "@collectFrom": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "sentToPrinter": "Sent to the printer",
+  "sentDetail": "{printer} took the pages but did not say when it finished.",
+  "@sentDetail": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelled": "Cancelled",
+  "cancelledDetail": "A page that had already started may still come out.",
+  "itDidNotPrint": "It did not print",
+  "backToPages": "Back to the pages",
+  "donePrinting": "{done} of {count} printed",
+  "@donePrinting": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "printerBusy": "The printer is busy. Waiting for it.",
+  "outOfPaper": "Out of paper",
+  "paperJam": "Paper jam",
+  "doorOpen": "A door is open",
+  "coverOpen": "The cover is open",
+  "outOfToner": "Out of toner",
+  "outOfInk": "Out of ink or toner",
+  "wasteInkFull": "The waste ink box is full",
+  "trayMissing": "The paper tray is missing",
+  "outputFull": "The output tray is full",
+  "printerPaused": "The printer is paused",
+  "printerOff": "The printer is off",
+  "printerOffline": "The printer is offline",
+  "paperLow": "Paper is running low",
+  "tonerLow": "Toner is running low",
+  "inkLow": "Ink or toner is running low",
+  "printerStopped": "The printer is stopped",
+  "errorPageNotShown": "This page could not be shown.",
+  "errorPicture": "This picture could not be opened. It may be damaged or in a format the phone cannot read.",
+  "errorFileLocked": "\"{file}\" is locked with a password.",
+  "@errorFileLocked": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "errorFileDamaged": "\"{file}\" could not be opened. The file may be damaged.",
+  "@errorFileDamaged": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNoPages": "There are no pages in this file.",
+  "errorPageNotPrepared": "A page could not be prepared for printing.",
+  "errorNoDirectPrinting": "This printer does not take pages directly from the app.",
+  "errorStorage": "The phone could not store the pages. Is it out of space?",
+  "errorConnectionLost": "The connection to the printer was lost. Check that it is on and on the same Wi-Fi. Look at the printer before trying again, as some pages may already have come out.",
+  "errorUnknown": "Something went wrong while printing. ({error})",
+  "@errorUnknown": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNotConfirmed": "The printer took the pages but did not confirm the job.",
+  "errorFormatRefused": "The printer refused this kind of page ({format}).",
+  "@errorFormatRefused": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "errorSignIn": "The printer does not allow printing without signing in.",
+  "errorJobRefused": "The printer refused the job ({reason}).",
+  "@errorJobRefused": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCancelledAtPrinter": "The job was cancelled at the printer.",
+  "errorPagesNotRead": "The printer could not read the pages the app sent.",
+  "errorStopped": "The printer stopped the job.",
+  "errorBadAnswer": "The printer sent an answer this app could not read.",
+  "errorWantsPassword": "The printer wants a password. Turn off print authentication on the printer to use it here.",
+  "errorNoService": "The printer has no print service at this address.",
+  "errorSecureOnly": "The printer only accepts secure connections.",
+  "errorHttp": "The printer refused the connection (HTTP {code}).",
+  "@errorHttp": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errorNotDescribed": "The printer did not describe itself (error {code}).",
+  "@errorNotDescribed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorProtocol": "The printer uses a version of the print protocol this app does not know.",
+  "errorBadAddress": "That does not look like a printer address. Try something like 192.168.1.50."
+}

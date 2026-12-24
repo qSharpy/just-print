@@ -18,6 +18,7 @@ Print documents and photos from your phone. No ads, no account, nothing leaves y
 - Prints only the pages you choose, for example 1-3, 5
 - Moves, sizes and turns the content, and adjusts greyscale, colour, brightness and contrast
 - Keeps a list of your prints on the phone, ready to print again
+- Speaks English and Romanian: it follows the phone, or tap the globe on the home screen
 
 ## Install on Android
 
@@ -63,6 +64,7 @@ The app draws each page itself, in the exact pixels the printer asks for, and se
     lib/engine   IPP, raster formats, page layout, printer discovery, the print job
     lib/data     printers, settings and history on the phone
     lib/ui       the screens
+    lib/l10n     the texts, one file per language
     tool/        stand-ins for both printers, the icon and test files
     test/        engine tests and walk-throughs of the whole app
 
@@ -74,6 +76,16 @@ The app draws each page itself, in the exact pixels the printer asks for, and se
     flutter test
 
 `JUST_PRINT_SHOTS=/tmp/shots flutter test test/flow_test.dart` saves a picture of every step.
+
+### Add a language
+
+1. Copy `lib/l10n/app_en.arb` to `app_xx.arb`, where `xx` is the language code, set `@@locale` and translate the texts. The entries that start with `@` are notes and can go. `flutter pub get` turns the file into code, and the language shows up in the app's list.
+2. For Android, add the code to `android/app/src/main/res/xml/locales_config.xml`.
+3. For iOS, add it to `CFBundleLocalizations` in `ios/Runner/Info.plist`, and add a translated `InfoPlist.strings` in Xcode.
+
+`flutter test test/l10n_test.dart` says what is missing.
+
+### Release
 
 To release, publish a new release on GitHub with a tag such as `v0.2.0`; the build adds both files to it. Pushing to `main` builds the APK. Put `[ios]` in the commit message, or start the workflow by hand to build for iPhone too.
 

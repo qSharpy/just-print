@@ -49,3 +49,6 @@ app.*.map.json
 android/key.properties
 *.jks
 *.keystore
+
+# Made from lib/l10n/*.arb by flutter pub get
+lib/l10n/app_localizations*.dart

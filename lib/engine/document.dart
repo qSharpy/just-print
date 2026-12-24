@@ -8,6 +8,8 @@ import 'dart:ui' as ui;
 
 import 'package:pdfrx/pdfrx.dart';
 
+import '../l10n/app_localizations_en.dart';
+import '../l10n/l10n.dart';
 import 'layout.dart';
 import 'media.dart';
 import 'pixels.dart';
@@ -47,9 +49,9 @@ class SourceFile {
 
 class UnreadableFile implements Exception {
   UnreadableFile(this.message);
-  final String message;
+  final Message message;
   @override
-  String toString() => message;
+  String toString() => message(AppLocalizationsEn());
 }
 
 /// One printable page of an opened document.
@@ -80,7 +82,7 @@ class PdfDocPage extends DocPage {
   Future<ui.Image> preview(int longEdge) async {
     final k = longEdge / math.max(page.width, page.height);
     final image = await page.render(fullWidth: page.width * k, fullHeight: page.height * k);
-    if (image == null) throw UnreadableFile('This page could not be shown.');
+    if (image == null) throw UnreadableFile((l) => l.errorPageNotShown);
     try {
       return await _toImage(image.pixels, image.width, image.height);
     } finally {
@@ -138,18 +140,20 @@ Future<ui.Image> _decode(String path, int longEdge) async {
     codec.dispose();
     return frame.image;
   } catch (_) {
-    throw UnreadableFile('This picture could not be opened. It may be damaged or in a format the phone cannot read.');
+    throw UnreadableFile((l) => l.errorPicture);
   }
 }
 
 class PrintDocument {
-  PrintDocument._(this.title, this.files, this.pages, this._open);
-  final String title;
+  PrintDocument._(this.files, this.pages, this._open);
   final List<SourceFile> files;
   final List<DocPage> pages;
   final List<PdfDocument> _open;
 
   bool get isPhotos => files.every((f) => f.kind == SourceKind.image);
+
+  String title(AppLocalizations l) =>
+      files.length == 1 ? files.first.name : l.filesTogether(files.first.name, files.length - 1);
 
   /// Opens files as one document. [password] is asked again until it fits or it returns null.
   static Future<PrintDocument> open(List<SourceFile> files, {Future<String?> Function()? password}) async {
@@ -163,9 +167,9 @@ class PrintDocument {
             try {
               doc = await PdfDocument.openFile(f.path, passwordProvider: password);
             } on PdfPasswordException {
-              throw UnreadableFile('"${f.name}" is locked with a password.');
+              throw UnreadableFile((l) => l.errorFileLocked(f.name));
             } catch (_) {
-              throw UnreadableFile('"${f.name}" could not be opened. The file may be damaged.');
+              throw UnreadableFile((l) => l.errorFileDamaged(f.name));
             }
             open.add(doc);
             pages.addAll(doc.pages.map(PdfDocPage.new));
@@ -176,15 +180,14 @@ class PrintDocument {
             probe.dispose();
         }
       }
-      if (pages.isEmpty) throw UnreadableFile('There are no pages in this file.');
+      if (pages.isEmpty) throw UnreadableFile((l) => l.errorNoPages);
     } catch (_) {
       for (final d in open) {
         await d.dispose();
       }
       rethrow;
     }
-    final first = files.first.name;
-    return PrintDocument._(files.length == 1 ? first : '$first and ${files.length - 1} more', files, pages, open);
+    return PrintDocument._(files, pages, open);
   }
 
   Future<void> close() async {

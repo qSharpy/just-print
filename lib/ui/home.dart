@@ -8,8 +8,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 import '../engine/document.dart';
+import '../l10n/l10n.dart';
 import 'app.dart';
 import 'history.dart';
+import 'language.dart';
 import 'paper.dart';
 import 'preview.dart';
 import 'printers.dart';
@@ -26,7 +28,7 @@ class HomeScreen extends StatelessWidget {
         for (final x in picked) SourceFile(path: x.path, name: x.name, kind: SourceKind.image),
       ]);
     } catch (_) {
-      if (context.mounted) say(context, 'The photos could not be opened.');
+      if (context.mounted) say(context, context.l.photosNotOpened);
     }
   }
 
@@ -43,7 +45,7 @@ class HomeScreen extends StatelessWidget {
       if (files.isEmpty || !context.mounted) return;
       await openForPrinting(context, files);
     } catch (_) {
-      if (context.mounted) say(context, 'That file could not be opened.');
+      if (context.mounted) say(context, context.l.fileNotOpened);
     }
   }
 
@@ -67,15 +69,28 @@ class HomeScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Just Print',
-                          style: TextStyle(
-                            fontSize: 34,
-                            height: 1.1,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -1.2,
-                            color: Inks.black,
-                          ),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Just Print',
+                                style: TextStyle(
+                                  fontSize: 34,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -1.2,
+                                  color: Inks.black,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              key: const Key('language'),
+                              tooltip: context.l.language,
+                              color: Inks.black,
+                              onPressed: () => showLanguages(context),
+                              icon: const Icon(Icons.language),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 16),
                         const PrinterTile(),
@@ -101,7 +116,7 @@ class HomeScreen extends StatelessWidget {
                         key: const Key('photos'),
                         onPressed: () => _photos(context),
                         icon: const Icon(Icons.photo_outlined),
-                        label: const Text('Photos'),
+                        label: Text(context.l.photos),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -110,7 +125,7 @@ class HomeScreen extends StatelessWidget {
                         key: const Key('files'),
                         onPressed: () => _files(context),
                         icon: const Icon(Icons.description_outlined),
-                        label: const Text('Files'),
+                        label: Text(context.l.files),
                       ),
                     ),
                   ],
@@ -122,7 +137,7 @@ class HomeScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
                   child: Text(
-                    'You can also share a PDF or photo to Just Print from any other app.',
+                    context.l.shareHint,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 15, height: 1.4, color: theme.colorScheme.onSurfaceVariant),
                   ),
@@ -134,11 +149,11 @@ class HomeScreen extends StatelessWidget {
                 sliver: SliverToBoxAdapter(
                   child: Row(
                     children: [
-                      Expanded(child: Text('Recent prints', style: theme.textTheme.titleLarge)),
+                      Expanded(child: Text(context.l.recentPrints, style: theme.textTheme.titleLarge)),
                       TextButton(
                         onPressed: () =>
                             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HistoryScreen())),
-                        child: const Text('See all'),
+                        child: Text(context.l.seeAll),
                       ),
                     ],
                   ),
@@ -183,9 +198,9 @@ class _Sheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 10),
-            const Text(
-              'Choose something\nto print',
-              style: TextStyle(
+            Text(
+              context.l.chooseSomething,
+              style: const TextStyle(
                 fontSize: 21,
                 height: 1.15,
                 fontWeight: FontWeight.w700,
@@ -217,11 +232,11 @@ class PrinterTile extends StatelessWidget {
     final status = scope.printerStatus;
     final printer = scope.store.printer;
     final (text, good) = switch (status.reach) {
-      Reach.none => ('Tap to find it on your Wi-Fi', true),
-      Reach.asking => ('Connecting', true),
-      Reach.away => ('Not answering. Is it switched on?', false),
-      Reach.ready when status.caps!.problem != null => (status.caps!.problem!, false),
-      Reach.ready => (status.caps!.state == 4 ? 'Printing' : 'Ready', true),
+      Reach.none => (context.l.tapToFind, true),
+      Reach.asking => (context.l.connecting, true),
+      Reach.away => (context.l.notAnswering, false),
+      Reach.ready when status.caps!.problem != null => (status.caps!.problem!(context.l), false),
+      Reach.ready => (status.caps!.state == 4 ? context.l.printing : context.l.ready, true),
     };
     return Material(
       color: onCyan ? Colors.white : scheme.surfaceContainerLow,
@@ -241,7 +256,7 @@ class PrinterTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      printer?.shortName ?? 'Choose your printer',
+                      printer?.shortName ?? context.l.chooseYourPrinter,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

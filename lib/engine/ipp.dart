@@ -7,6 +7,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../l10n/app_localizations_en.dart';
+import '../l10n/l10n.dart';
+
 abstract final class IppTag {
   static const operation = 0x01;
   static const job = 0x02;
@@ -50,9 +53,9 @@ typedef IppAttributes = Map<String, List<Object?>>;
 
 class IppException implements Exception {
   IppException(this.message);
-  final String message;
+  final Message message;
   @override
-  String toString() => message;
+  String toString() => message(AppLocalizationsEn());
 }
 
 class IppResponse {
@@ -158,7 +161,7 @@ class IppRequest {
 
 IppResponse parseIpp(Uint8List data) {
   var at = 0;
-  Never broken() => throw IppException('The printer sent an answer this app could not read.');
+  Never broken() => throw IppException((l) => l.errorBadAnswer);
   int u8() => at < data.length ? data[at++] : broken();
   int u16() => u8() << 8 | u8();
   Uint8List take(int n) {
@@ -278,12 +281,15 @@ class IppClient {
     final response = await request.close().timeout(timeout);
     final body = await response.fold(BytesBuilder(copy: false), (b, chunk) => b..add(chunk)).timeout(timeout);
     if (response.statusCode != 200) {
-      throw IppException(switch (response.statusCode) {
-        401 || 403 => 'The printer wants a password. Turn off print authentication on the printer to use it here.',
-        404 => 'The printer has no print service at this address.',
-        426 => 'The printer only accepts secure connections.',
-        _ => 'The printer refused the connection (HTTP ${response.statusCode}).',
-      });
+      final code = response.statusCode;
+      throw IppException(
+        (l) => switch (code) {
+          401 || 403 => l.errorWantsPassword,
+          404 => l.errorNoService,
+          426 => l.errorSecureOnly,
+          _ => l.errorHttp(code),
+        },
+      );
     }
     return parseIpp(body.takeBytes());
   }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the release APK on a running emulator and checks that it really works there.
-# Usage: android_smoke.sh start|open-pdf|print   (run from the repository's folder)
+# Usage: android_smoke.sh start|open-pdf|print|romanian   (run from the repository's folder)
 set -euo pipefail
 APP=io.github.qsharpy.just_print
 
@@ -73,6 +73,13 @@ print)
   wait_for "Print 3 pages"
   tap "Print 3 pages"
   wait_for "Collect it from"
+  ;;
+romanian)
+  # The language Android's settings give to this app alone.
+  adb shell cmd locale set-app-locales $APP --user 0 --locales ro-RO
+  adb shell am force-stop $APP
+  adb shell am start -W -n $APP/.MainActivity
+  wait_for "Fișiere"
   ;;
 esac
 if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A25 "FATAL EXCEPTION"; exit 1; fi

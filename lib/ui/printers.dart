@@ -4,8 +4,11 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/discovery.dart';
+import '../engine/ipp.dart';
 import '../engine/printer.dart';
+import '../l10n/l10n.dart';
 import 'app.dart';
+import 'theme.dart';
 
 Future<void> showPrinters(BuildContext context) => showModalBottomSheet<void>(
   context: context,
@@ -84,7 +87,7 @@ class _PrintersState extends State<_Printers> {
       if (!mounted) return;
       setState(() {
         _busy = null;
-        _error = '${ref.name} did not answer. Check that it is on and on this Wi-Fi.';
+        _error = context.l.printerDidNotAnswer(ref.name);
       });
     }
   }
@@ -118,7 +121,7 @@ class _PrintersState extends State<_Printers> {
           [
                 if (ref.model.isNotEmpty && ref.model != ref.name) ref.model,
                 if (ref.location.isNotEmpty) ref.location,
-                if (canForget) 'Not seen just now',
+                if (canForget) context.l.notSeen,
               ].firstOrNull ??
               ref.uri.host,
           style: muted.copyWith(fontSize: 14),
@@ -127,7 +130,7 @@ class _PrintersState extends State<_Printers> {
             ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
             : canForget
             ? IconButton(
-                tooltip: 'Forget ${ref.name}',
+                tooltip: context.l.forgetPrinter(ref.name),
                 icon: const Icon(Icons.close),
                 onPressed: () => store.forgetPrinter(ref),
               )
@@ -146,7 +149,7 @@ class _PrintersState extends State<_Printers> {
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
             child: Row(
               children: [
-                Expanded(child: Text('Printers', style: theme.textTheme.titleLarge)),
+                Expanded(child: Text(context.l.printers, style: theme.textTheme.titleLarge)),
                 if (_scan != null || !_scanned && found.isEmpty)
                   SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, value: _scan)),
               ],
@@ -158,9 +161,7 @@ class _PrintersState extends State<_Printers> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
               child: Text(
-                _scanned && _scan == null
-                    ? 'No printer found. Check that the printer is on and that this phone uses the same Wi-Fi, not mobile data or a guest network.'
-                    : 'Looking for printers on your Wi-Fi.',
+                _scanned && _scan == null ? context.l.noPrinterFound : context.l.lookingForPrinters,
                 style: muted,
               ),
             ),
@@ -174,14 +175,17 @@ class _PrintersState extends State<_Printers> {
             child: Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(onPressed: _scan == null ? _scanNow : null, child: const Text('Search deeper')),
+                  child: OutlinedButton(
+                    onPressed: _scan == null ? _scanNow : null,
+                    child: ShrinkLabel(context.l.searchDeeper),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton(
                     key: const Key('address'),
                     onPressed: _byAddress,
-                    child: const Text('Enter address'),
+                    child: ShrinkLabel(context.l.enterAddress),
                   ),
                 ),
               ],
@@ -223,14 +227,18 @@ class _AddressDialogState extends State<_AddressDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e is SocketException || e is TimeoutException ? 'Nothing answered at this address.' : '$e';
+        _error = switch (e) {
+          SocketException() || TimeoutException() => context.l.nothingAnswered,
+          IppException(:final message) => message(context.l),
+          _ => '$e',
+        };
       });
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Printer address'),
+    title: Text(context.l.printerAddress),
     content: TextField(
       controller: _text,
       autofocus: true,
@@ -239,15 +247,15 @@ class _AddressDialogState extends State<_AddressDialog> {
       onSubmitted: (_) => _connect(),
       decoration: InputDecoration(
         hintText: '192.168.1.50',
-        helperText: 'The printer shows it on its network page.',
+        helperText: context.l.addressHelp,
         helperMaxLines: 2,
         errorText: _error,
         errorMaxLines: 3,
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-      TextButton(onPressed: _busy ? null : _connect, child: Text(_busy ? 'Connecting' : 'Connect')),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
+      TextButton(onPressed: _busy ? null : _connect, child: Text(_busy ? context.l.connecting : context.l.connect)),
     ],
   );
 }
