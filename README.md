@@ -23,13 +23,15 @@ Print documents and photos from your phone. No ads, no account, nothing leaves y
 
 Needs Android 7 or newer.
 
-1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download **JustPrint.apk** from the newest one. While the repository is private you need to be signed in to GitHub.
+1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download **JustPrint.apk** from the newest one.
 2. Tap the downloaded file.
 3. Android asks whether your browser or file app may install apps. Allow it, go back and tap **Install**. If Play Protect warns that it does not know the app, choose to install anyway.
 
 Google is adding [developer verification](https://developer.android.com/developer-verification/guides) for apps from outside its store. It started in four countries in September 2026 and is due everywhere in 2027. After that, installing will need extra steps on the phone unless this app is registered.
 
 ## Install on iPhone
+
+The app has run in the iPhone simulator, but not yet on a real iPhone.
 
 Apple only runs apps signed with an Apple account, so the file built here is unsigned and has to be signed as you install it. You need a Mac or PC once, and it works with a free Apple account.
 
@@ -45,7 +47,7 @@ With a free account the app stops opening after 7 days unless AltStore renews it
 
 | Printer | State |
 |---|---|
-| Xerox WorkCentre 3025BI | Works. Printed on from an Android phone on 24 December 2026. |
+| Xerox WorkCentre 3025BI | Works. Printed on from an Android phone and from the iPhone simulator on 24 December 2026. |
 | Epson L18050 | Untested. Built to a guess at what it reports. |
 | Other network printers | Should work if they support AirPrint, Mopria or IPP Everywhere. |
 | Older printers without those | Use **More > Use the phone's print dialog**, with the maker's print plug-in on Android. |

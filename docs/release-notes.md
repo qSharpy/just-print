@@ -8,5 +8,5 @@ New in this version:
 What has been tried:
 
 - Works on a Xerox WorkCentre 3025BI from an Android phone.
-- The iPhone app has run in the iPhone simulator, and the Xerox reported its page as printed. It has not run on a real iPhone.
+- Also printed on that Xerox from the iPhone simulator. It has not run on a real iPhone.
 - The Epson L18050 has only been tried against a simulated printer.
