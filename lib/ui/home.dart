@@ -243,7 +243,13 @@ class PrinterTile extends StatelessWidget {
     final (text, good) = switch (status.reach) {
       Reach.none => (context.l.tapToFind, true),
       Reach.asking => (context.l.connecting, true),
-      Reach.away => (context.l.notAnswering, false),
+      Reach.away => (
+        switch (scope.store.wifi) {
+          final name? => context.l.notAnsweringWifi(name),
+          null => context.l.notAnswering,
+        },
+        false,
+      ),
       Reach.ready when status.caps!.problem != null => (status.caps!.problem!(context.l), false),
       Reach.ready => (status.caps!.state == 4 ? context.l.printing : context.l.ready, true),
     };

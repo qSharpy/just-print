@@ -1,10 +1,12 @@
 package io.github.qsharpy.just_print
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -43,6 +45,16 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "just_print/wifi").setMethodCallHandler { call, result ->
+            if (call.method != "choose") return@setMethodCallHandler result.notImplemented()
+            try {
+                chooseWifi()
+                result.success(null)
+            } catch (e: Exception) {
+                Log.w("JustPrint", "Could not open the list of Wi-Fis", e)
+                result.error("wifi", e.message, null)
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "just_print/update").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
@@ -57,6 +69,16 @@ class MainActivity : FlutterActivity() {
                 Log.w("JustPrint", "Could not ${call.method} the update", e)
                 result.error("update", e.message, null)
             }
+        }
+    }
+
+    /** Apps may not change the Wi-Fi. From Android 10 on, the phone's list of them opens on top of the app. */
+    private fun chooseWifi() {
+        val list = Intent(if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS)
+        try {
+            startActivity(list)
+        } catch (e: ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) // Not every phone maker has the short list.
         }
     }
 

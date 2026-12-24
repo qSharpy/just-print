@@ -61,7 +61,7 @@
   "chooseYourPrinter": "Choose your printer",
   "tapToFind": "Tap to find it on your Wi-Fi",
   "connecting": "Connecting",
-  "notAnswering": "Not answering. Is it switched on?",
+  "notAnswering": "Not answering. Tap for help",
   "printing": "Printing",
   "@printing": {
     "description": "The printer is printing right now."
@@ -163,8 +163,58 @@
       }
     }
   },
-  "noPrinterFound": "No printer found. Check that the printer is on and that this phone uses the same Wi-Fi, not mobile data or a guest network.",
+  "noPrinterFound": "No printer found. Check that it is switched on and that this phone is on Wi-Fi, not on mobile data.",
   "lookingForPrinters": "Looking for printers on your Wi-Fi.",
+  "notAnsweringWifi": "Not answering. Its Wi-Fi is “{wifi}”",
+  "@notAnsweringWifi": {
+    "placeholders": {
+      "wifi": {
+        "type": "String"
+      }
+    }
+  },
+  "otherWifiTitle": "On another Wi-Fi?",
+  "otherWifi": "If the printer is switched on, it may be on another Wi-Fi. Tap Change Wi-Fi and try them one by one. Just Print looks for the printer again each time.",
+  "otherWifiNamed": "If the printer is switched on, tap Change Wi-Fi and choose “{wifi}”.",
+  "@otherWifiNamed": {
+    "placeholders": {
+      "wifi": {
+        "type": "String"
+      }
+    }
+  },
+  "otherWifiIphone": "If the printer is switched on, it may be on another Wi-Fi. Open the Settings app, tap Wi-Fi and choose another one, then come back here. Just Print looks for the printer again.",
+  "otherWifiNamedIphone": "If the printer is switched on, open the Settings app, tap Wi-Fi and choose “{wifi}”, then come back here.",
+  "@otherWifiNamedIphone": {
+    "placeholders": {
+      "wifi": {
+        "type": "String"
+      }
+    }
+  },
+  "changeWifi": "Change Wi-Fi",
+  "wifiNotOpened": "The list of Wi-Fis could not be opened. Open it in the phone's settings.",
+  "printerFound": "{printer} is ready",
+  "@printerFound": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "addWifiName": "Note which Wi-Fi it is on",
+  "onWifi": "On the Wi-Fi “{wifi}”",
+  "@onWifi": {
+    "placeholders": {
+      "wifi": {
+        "type": "String"
+      }
+    }
+  },
+  "correctWifiName": "Correct the Wi-Fi name",
+  "wifiName": "Name of its Wi-Fi",
+  "wifiNameHelp": "As in the phone's list of Wi-Fis. When the printer does not answer, Just Print says which one to choose. The name stays on this phone.",
+  "save": "Save",
   "searchDeeper": "Search deeper",
   "enterAddress": "Enter address",
   "printerDidNotAnswer": "{printer} did not answer. Check that it is on and on this Wi-Fi.",

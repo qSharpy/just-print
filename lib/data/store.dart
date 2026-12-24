@@ -90,6 +90,11 @@ class Store extends ChangeNotifier {
   PrintSettings settings = const PrintSettings();
   List<HistoryEntry> history = [];
 
+  /// The Wi-Fi each printer is on, by printer id, as the person wrote it. Phones only tell an app
+  /// the name of the Wi-Fi in exchange for the exact location, which is too much to ask for this.
+  Map<String, String> wifis = {};
+  String? get wifi => wifis[printer?.id];
+
   /// A language chosen in the app, such as "ro", or null to follow the phone.
   String? language;
 
@@ -103,6 +108,9 @@ class Store extends ChangeNotifier {
       final j = jsonDecode(await s._file.readAsString()) as Map<String, Object?>;
       s.printers = (j['printers'] as List? ?? []).map(PrinterRef.fromJson).nonNulls.toList();
       s.printer = s.printers.where((e) => e.id == j['printer']).firstOrNull;
+      if (j['wifis'] case final Map<String, Object?> m) {
+        s.wifis = {for (final MapEntry(:key, :value) in m.entries) key: '$value'};
+      }
       if (j['language'] case final String code) s.language = code;
       if (j['settings'] case final Map<String, Object?> m) s.settings = PrintSettings.fromJson(m);
       for (final e in j['history'] as List? ?? []) {
@@ -132,6 +140,7 @@ class Store extends ChangeNotifier {
           jsonEncode({
             'printers': [for (final e in printers) e.toJson()],
             'printer': printer?.id,
+            'wifis': wifis,
             'settings': settings.toJson(),
             'language': language,
             'history': [for (final e in history) e.toJson()],
@@ -153,6 +162,15 @@ class Store extends ChangeNotifier {
   Future<void> forgetPrinter(PrinterRef ref) {
     printers = [...printers.where((e) => e.id != ref.id)];
     if (printer?.id == ref.id) printer = printers.firstOrNull;
+    wifis = {...wifis}..remove(ref.id);
+    return _save();
+  }
+
+  /// An empty [name] forgets it.
+  Future<void> nameWifi(PrinterRef ref, String name) {
+    final text = name.trim();
+    wifis = {...wifis}..remove(ref.id);
+    if (text.isNotEmpty) wifis[ref.id] = text;
     return _save();
   }
 

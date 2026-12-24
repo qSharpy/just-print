@@ -60,7 +60,8 @@ class PrinterStatus extends ChangeNotifier {
     unawaited(refresh());
   }
 
-  Future<void> refresh() async {
+  /// A [quiet] try does not show that it is asking.
+  Future<void> refresh({bool quiet = false}) async {
     final printer = store.printer;
     final turn = ++_turn;
     _next?.cancel();
@@ -69,8 +70,10 @@ class PrinterStatus extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (reach != Reach.ready) reach = Reach.asking;
-    notifyListeners();
+    if (!quiet) {
+      if (reach != Reach.ready) reach = Reach.asking;
+      notifyListeners();
+    }
     PrinterCaps? answer;
     try {
       answer = await fetchCaps(printer.uri).timeout(const Duration(seconds: 15));
@@ -79,13 +82,19 @@ class PrinterStatus extends ChangeNotifier {
     if (answer != null) caps = answer;
     reach = answer == null ? Reach.away : Reach.ready;
     notifyListeners();
-    _askAgainWhileBusy();
+    _askAgain();
   }
 
-  /// Many printers still say "printing" for a moment after the last page is out.
-  void _askAgainWhileBusy() {
+  /// Many printers still say "printing" for a moment after the last page is out. A printer that is
+  /// away may be switched on, or the phone may move to its Wi-Fi.
+  void _askAgain() {
     _next?.cancel();
-    if (_watching && caps?.state == 4) _next = Timer(const Duration(seconds: 3), refresh);
+    if (!_watching) return;
+    if (reach == Reach.away) {
+      _next = Timer(const Duration(seconds: 4), () => refresh(quiet: true));
+    } else if (caps?.state == 4) {
+      _next = Timer(const Duration(seconds: 3), refresh);
+    }
   }
 
   /// No questions to the printer while the app is out of sight.
@@ -101,7 +110,7 @@ class PrinterStatus extends ChangeNotifier {
     caps = value;
     reach = Reach.ready;
     notifyListeners();
-    _askAgainWhileBusy();
+    _askAgain();
   }
 
   @override
