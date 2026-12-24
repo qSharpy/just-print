@@ -165,6 +165,24 @@ void main() {
     expect(asked, 3);
   });
 
+  test('a release without its file yet is found on a later visit, without asking each time', () async {
+    final ready = releases;
+    releases = [];
+    final u = Updates(
+      Directory('${dir.path}/updates'),
+      releases: base.resolve('/releases'),
+      pause: const Duration(milliseconds: 300),
+    );
+    addTearDown(u.dispose);
+    await u.check();
+    releases = ready;
+    await u.check();
+    expect((u.release, asked), (null, 1));
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await u.check();
+    expect((u.release?.name, asked), ('0.2.0', 2));
+  });
+
   final screen = GlobalKey();
   Future<void> settle(WidgetTester t, [int ms = 600]) async {
     for (var i = 0; i < ms ~/ 50; i++) {

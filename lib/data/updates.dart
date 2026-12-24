@@ -68,19 +68,27 @@ Future<String?> installedVersion() async {
 enum UpdateStep { available, downloading, downloaded, downloadFailed, installFailed }
 
 class Updates extends ChangeNotifier {
-  Updates(this.folder, {Uri? releases, this.retry = const Duration(seconds: 15)})
-    : releases = releases ?? Uri.https('api.github.com', '/repos/qSharpy/just-print/releases', {'per_page': '20'});
+  Updates(
+    this.folder, {
+    Uri? releases,
+    this.retry = const Duration(seconds: 15),
+    this.pause = const Duration(minutes: 15),
+  }) : releases = releases ?? Uri.https('api.github.com', '/repos/qSharpy/just-print/releases', {'per_page': '20'});
 
   /// Where downloads are kept. Android shares this folder with its installer, see update_paths.xml.
   final Directory folder;
   final Uri releases;
+
+  /// How soon to ask again after an answer, when the person comes back to the app. A new release has
+  /// no file for its first quarter of an hour. GitHub answers 60 questions an hour for all phones
+  /// behind one router together, and this makes at most four for each.
+  final Duration pause;
 
   /// How long to wait after a failed check. Doubles each time, for [_tries] checks in all.
   final Duration retry;
 
   static const _tries = 4;
   static const _phone = MethodChannel('just_print/update');
-  static const _pause = Duration(hours: 6);
 
   String installed = '';
   Release? release;
@@ -107,7 +115,7 @@ class Updates extends ChangeNotifier {
   Future<void> _check() async {
     _again?.cancel();
     final last = _checked;
-    if (_checking || _download != null || (last != null && DateTime.now().difference(last) < _pause)) return;
+    if (_checking || _download != null || (last != null && DateTime.now().difference(last) < pause)) return;
     _checking = true;
     final client = _client();
     try {

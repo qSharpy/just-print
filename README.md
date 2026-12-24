@@ -107,6 +107,6 @@ Android only updates an app that is signed with the same key. Add two repository
 
 ## Privacy
 
-The app sends what you print only to printers on your network. On Android it also asks GitHub for the list of releases when it starts, to see if there is a newer version. That request holds nothing about you or your prints, though GitHub sees your internet address as any website does. The app has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them. After a swipe, **Undo** can bring the entry back for a few seconds.
+The app sends what you print only to printers on your network. On Android it also asks GitHub for the list of releases when it starts and when you come back to it, at most every 15 minutes, to see if there is a newer version. That request holds nothing about you or your prints, though GitHub sees your internet address as any website does. The app has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them. After a swipe, **Undo** can bring the entry back for a few seconds.
 
 The typeface is [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License.
