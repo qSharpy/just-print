@@ -26,7 +26,7 @@ Print documents and photos from your phone. No ads, no account, your files never
 
 Needs Android 7 or newer.
 
-1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download the **.apk** file from the newest one, such as **JustPrint-0.2.2.apk**.
+1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download the **.apk** file from the newest one, such as **JustPrint-0.3.0.apk**.
 2. Tap the downloaded file.
 3. Android asks whether your browser or file app may install apps. Allow it, go back and tap **Install**. If Play Protect warns that it does not know the app, choose to install anyway.
 

@@ -8,7 +8,7 @@ New in this version:
 - Swiped a print off the list by mistake? **Undo** brings it back.
 - The home screen shows the installed version beside the title.
 
-Phones with 0.2.0 or newer on Android are offered this version by the app. Older versions need to be updated by hand once.
+On Android, version 0.2.1 offers this one by itself. Version 0.2.0 updates to 0.2.1 first. Older versions need to be updated by hand once.
 
 What has been tried:
 
