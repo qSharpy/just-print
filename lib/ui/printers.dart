@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/discovery.dart';
@@ -23,9 +24,15 @@ class _Printers extends StatefulWidget {
   State<_Printers> createState() => _PrintersState();
 }
 
-class _PrintersState extends State<_Printers> {
-  final _finder = PrinterFinder();
+class _PrintersState extends State<_Printers> with WidgetsBindingObserver {
+  var _finder = PrinterFinder();
   StreamSubscription<Object?>? _sub;
+  Timer? _scanSoon;
+  Timer? _watch;
+  String? _network;
+
+  /// The person went to choose another Wi-Fi.
+  bool _switching = false;
   double? _scan;
   bool _scanned = false;
   String? _busy;
@@ -34,24 +41,92 @@ class _PrintersState extends State<_Printers> {
   @override
   void initState() {
     super.initState();
-    _sub = _finder.changes.listen((found) {
+    WidgetsBinding.instance.addObserver(this);
+    _search();
+    unawaited(_checkNetwork());
+    _watch = Timer.periodic(const Duration(seconds: 2), (_) => _checkNetwork());
+  }
+
+  void _search() {
+    final finder = _finder;
+    _sub = finder.changes.listen((found) {
       if (!mounted) return;
-      final store = AppScope.read(context).store;
-      // A known printer that moved to a new address is followed without asking.
+      final scope = AppScope.read(context);
+      final store = scope.store;
       for (final f in found) {
-        if (store.printer?.id == f.id && store.printer?.uri != f.uri) unawaited(store.choosePrinter(f));
+        if (store.printer?.id != f.id) continue;
+        // A known printer that moved to a new address is followed without asking.
+        if (store.printer?.uri != f.uri) {
+          unawaited(store.choosePrinter(f));
+        } else if (scope.printerStatus.reach == Reach.away) {
+          unawaited(scope.printerStatus.refresh());
+        }
       }
       setState(() {});
     });
-    unawaited(_finder.start());
+    unawaited(finder.start());
     // Many routers block the usual search, so fall back to looking at each address.
-    Future<void>.delayed(const Duration(seconds: 5), () {
-      if (mounted && _finder.printers.isEmpty) unawaited(_scanNow());
+    _scanSoon = Timer(const Duration(seconds: 5), () {
+      if (finder.printers.isEmpty) unawaited(_scanNow());
+    });
+  }
+
+  /// Starts over, as what was found on one Wi-Fi says nothing about the next.
+  void _searchAgain() {
+    _scanSoon?.cancel();
+    _sub?.cancel();
+    unawaited(_finder.stop());
+    setState(() {
+      _finder = PrinterFinder();
+      _scan = null;
+      _scanned = false;
+      _error = null;
+    });
+    _search();
+  }
+
+  Future<void> _checkNetwork() async {
+    String now;
+    try {
+      now = await ownAddresses();
+    } catch (_) {
+      return;
+    }
+    if (!mounted || now.isEmpty || now == _network) return;
+    final first = _network == null;
+    _network = now;
+    if (!first) _searchAgain();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // On an iPhone the way to another Wi-Fi leads out of the app.
+    if (state == AppLifecycleState.paused && AppScope.read(context).printerStatus.reach == Reach.away) {
+      _switching = true;
+    }
+    if (state == AppLifecycleState.resumed && _finder.printers.isEmpty) _searchAgain();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = AppScope.of(context);
+    final printer = scope.store.printer;
+    if (!_switching || printer == null || scope.printerStatus.reach != Reach.ready) return;
+    // The chosen printer answers on the new Wi-Fi, so there is nothing left to do here.
+    _switching = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      say(context, context.l.printerFound(printer.shortName));
+      Navigator.of(context).pop();
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _scanSoon?.cancel();
+    _watch?.cancel();
     _sub?.cancel();
     unawaited(_finder.stop());
     super.dispose();
@@ -59,16 +134,36 @@ class _PrintersState extends State<_Printers> {
 
   Future<void> _scanNow() async {
     if (_scan != null) return;
+    final finder = _finder;
+    bool current() => mounted && finder == _finder;
     setState(() => _scan = 0);
     try {
-      await _finder.scan(onProgress: (v) => mounted ? setState(() => _scan = v) : null);
+      await finder.scan(onProgress: (v) => current() ? setState(() => _scan = v) : null);
     } catch (_) {}
-    if (mounted) {
+    if (current()) {
       setState(() {
         _scan = null;
         _scanned = true;
       });
     }
+  }
+
+  Future<void> _changeWifi() async {
+    _switching = true;
+    try {
+      await const MethodChannel('just_print/wifi').invokeMethod<void>('choose');
+    } catch (_) {
+      if (mounted) setState(() => _error = context.l.wifiNotOpened);
+    }
+  }
+
+  Future<void> _nameWifi(PrinterRef ref) async {
+    final store = AppScope.read(context).store;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _WifiDialog(name: store.wifis[ref.id] ?? ''),
+    );
+    if (name != null) await store.nameWifi(ref, name);
   }
 
   Future<void> _choose(PrinterRef ref) async {
@@ -103,11 +198,16 @@ class _PrintersState extends State<_Printers> {
 
   @override
   Widget build(BuildContext context) {
-    final store = AppScope.of(context).store;
+    final scope = AppScope.of(context);
+    final store = scope.store;
+    final reach = scope.printerStatus.reach;
     final theme = Theme.of(context);
     final muted = TextStyle(fontSize: 15, height: 1.4, color: theme.colorScheme.onSurfaceVariant);
     final found = _finder.printers;
     final saved = store.printers.where((s) => !found.any((f) => f.id == s.id));
+    final printer = store.printer;
+    final away = printer != null && reach == Reach.away && !found.any((f) => f.id == printer.id);
+    final wifi = store.wifi;
     Widget tile(PrinterRef ref, {bool canForget = false}) {
       final chosen = store.printer?.id == ref.id;
       return ListTile(
@@ -121,7 +221,7 @@ class _PrintersState extends State<_Printers> {
           [
                 if (ref.model.isNotEmpty && ref.model != ref.name) ref.model,
                 if (ref.location.isNotEmpty) ref.location,
-                if (canForget) context.l.notSeen,
+                if (canForget && !(chosen && reach == Reach.ready)) context.l.notSeen,
               ].firstOrNull ??
               ref.uri.host,
           style: muted.copyWith(fontSize: 14),
@@ -157,6 +257,19 @@ class _PrintersState extends State<_Printers> {
           ),
           for (final p in found) tile(p),
           for (final p in saved) tile(p, canForget: true),
+          if (printer != null && !away && (wifi != null || reach == Reach.ready))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: TextButton.icon(
+                  key: const Key('wifi-name'),
+                  onPressed: () => _nameWifi(printer),
+                  icon: const Icon(Icons.wifi, size: 20),
+                  label: Text(wifi == null ? context.l.addWifiName : context.l.onWifi(wifi)),
+                ),
+              ),
+            ),
           if (found.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
@@ -164,6 +277,12 @@ class _PrintersState extends State<_Printers> {
                 _scanned && _scan == null ? context.l.noPrinterFound : context.l.lookingForPrinters,
                 style: muted,
               ),
+            ),
+          if (away || found.isEmpty && _scanned && _scan == null)
+            _OtherWifi(
+              wifi: away ? wifi : null,
+              onChange: Theme.of(context).platform == TargetPlatform.android ? _changeWifi : null,
+              onName: away && wifi != null ? () => _nameWifi(printer) : null,
             ),
           if (_error != null)
             Padding(
@@ -195,6 +314,100 @@ class _PrintersState extends State<_Printers> {
       ),
     );
   }
+}
+
+/// What to do when the printer may be on another Wi-Fi. No app may change the Wi-Fi by itself, but
+/// Android can show its list of them on top of the app.
+class _OtherWifi extends StatelessWidget {
+  const _OtherWifi({required this.wifi, required this.onChange, required this.onName});
+
+  /// The Wi-Fi the printer is on, if the person wrote it down.
+  final String? wifi;
+
+  /// Null where the app cannot open the list, as on an iPhone.
+  final VoidCallback? onChange;
+  final VoidCallback? onName;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l = context.l;
+    final text = switch ((wifi, onChange)) {
+      (final name?, null) => l.otherWifiNamedIphone(name),
+      (final name?, _) => l.otherWifiNamed(name),
+      (null, null) => l.otherWifiIphone,
+      (null, _) => l.otherWifi,
+    };
+    return Container(
+      key: const Key('other-wifi'),
+      margin: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(18)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.otherWifiTitle,
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: scheme.onSecondaryContainer),
+          ),
+          const SizedBox(height: 6),
+          Text(text, style: TextStyle(fontSize: 15, height: 1.4, color: scheme.onSecondaryContainer)),
+          if (onChange != null) ...[
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              key: const Key('change-wifi'),
+              onPressed: onChange,
+              icon: const Icon(Icons.wifi),
+              label: ShrinkLabel(l.changeWifi),
+            ),
+          ],
+          if (onName != null)
+            TextButton(
+              key: const Key('wifi-name'),
+              style: TextButton.styleFrom(foregroundColor: scheme.onSecondaryContainer),
+              onPressed: onName,
+              child: Text(l.correctWifiName),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WifiDialog extends StatefulWidget {
+  const _WifiDialog({required this.name});
+  final String name;
+  @override
+  State<_WifiDialog> createState() => _WifiDialogState();
+}
+
+class _WifiDialogState extends State<_WifiDialog> {
+  late final _text = TextEditingController(text: widget.name);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _save() => Navigator.of(context).pop(_text.text);
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(context.l.wifiName),
+    content: TextField(
+      key: const Key('wifi-text'),
+      controller: _text,
+      autofocus: true,
+      autocorrect: false,
+      onSubmitted: (_) => _save(),
+      decoration: InputDecoration(helperText: context.l.wifiNameHelp, helperMaxLines: 6),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l.cancel)),
+      TextButton(key: const Key('wifi-save'), onPressed: _save, child: Text(context.l.save)),
+    ],
+  );
 }
 
 class _AddressDialog extends StatefulWidget {

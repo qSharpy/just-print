@@ -209,7 +209,7 @@ void main() {
       await t.pumpWidget(
         RepaintBoundary(
           key: screen,
-          child: JustPrintApp(store: store, temp: dir, updates: u),
+          child: JustPrintApp(store: store, temp: dir, updates: u, version: '0.1.1'),
         ),
       );
       await settle(t);

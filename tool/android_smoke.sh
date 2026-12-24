@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the release APK on a running emulator and checks that it really works there.
-# Usage: android_smoke.sh update|start|open-pdf|print|romanian   (run from the repository's folder)
+# Usage: android_smoke.sh update|start|open-pdf|print|wifi|romanian   (run from the repository's folder)
 set -euo pipefail
 APP=io.github.qsharpy.just_print
 
@@ -116,6 +116,24 @@ print)
   wait_for "Print 3 pages"
   tap "Print 3 pages"
   wait_for "Collect it from"
+  ;;
+wifi)
+  # After "print", so the simulated printer is chosen. It goes away, as it does on another Wi-Fi.
+  pkill -x ippeveprinter
+  adb shell am force-stop $APP
+  adb shell am start -W -n $APP/.MainActivity
+  wait_for "Not answering"
+  tap "Not answering"
+  wait_for "Change Wi-Fi"
+  sleep 2
+  tap 'content-desc="Change Wi-Fi"'
+  wait_for "AndroidWifi" # The emulator's own Wi-Fi, in the phone's list.
+  adb shell dumpsys window | grep mCurrentFocus
+  adb exec-out screencap -p > wifi-list.png
+  adb shell input keyevent KEYCODE_BACK
+  nohup ippeveprinter -r off -n localhost -p 8631 -d "$PWD/spool" -k -a tool/xerox3025.conf "Simulated Xerox" >> printer.log 2>&1 &
+  wait_for "is ready" || wait_for "Ready"
+  if screen | grep -q "Enter address"; then echo "the list of printers did not close"; exit 1; fi
   ;;
 romanian)
   # The language Android's settings give to this app alone.

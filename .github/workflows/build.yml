@@ -182,6 +182,8 @@ jobs:
           JOB=$(find spool -type f -size +10k -print -quit)
           python3 tool/decode_raster.py "$JOB" spool/page | tee pages.txt
           test "$(wc -l < pages.txt)" = 3
+      - name: It helps when the printer is on another Wi-Fi
+        run: tool/android_smoke.sh wifi
       - name: It follows Android's language setting
         run: tool/android_smoke.sh romanian
       - if: always()
@@ -193,6 +195,7 @@ jobs:
           path: |
             last-screen.png
             after-update.png
+            wifi-list.png
             printer.log
             emulator.log
 

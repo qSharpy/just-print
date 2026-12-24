@@ -13,6 +13,7 @@ Print documents and photos from your phone. No ads, no account, your files never
 </p>
 
 - Finds printers on your Wi-Fi, or connects to an address you type
+- Helps when the printer is on another Wi-Fi in the house: change it from the app, and the printer is back by itself
 - Opens PDFs and photos, or receives them from the share menu
 - Shows every page on the paper it will print on
 - Prints only the pages you choose, for example 1-3, 5
@@ -25,7 +26,7 @@ Print documents and photos from your phone. No ads, no account, your files never
 
 Needs Android 7 or newer.
 
-1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download the **.apk** file from the newest one, such as **JustPrint-0.2.1.apk**.
+1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download the **.apk** file from the newest one, such as **JustPrint-0.3.0.apk**.
 2. Tap the downloaded file.
 3. Android asks whether your browser or file app may install apps. Allow it, go back and tap **Install**. If Play Protect warns that it does not know the app, choose to install anyway.
 
@@ -58,7 +59,15 @@ With a free account the app stops opening after 7 days unless AltStore renews it
 
 USB printers are not supported.
 
-If a printer is not found, check that the phone is on the same Wi-Fi and not on a guest network, then try **Search deeper** or **Enter address**.
+If a printer is not found, check that the phone is not on mobile data or a guest network, then try **Search deeper** or **Enter address**.
+
+### More than one Wi-Fi at home
+
+When the chosen printer does not answer, tap it. On Android, **Change Wi-Fi** opens the phone's own list on top of the app; on an iPhone, choose the Wi-Fi in the Settings app and come back. Just Print looks again on each Wi-Fi, and says so when the printer answers.
+
+While the printer works, **Note which Wi-Fi it is on** keeps the name of its Wi-Fi on the phone, and from then on the app tells you which one to choose.
+
+The app cannot try every Wi-Fi by itself: neither [Android](https://developer.android.com/about/versions/10/privacy/changes) nor [iOS](https://developer.apple.com/documentation/technotes/tn3111-ios-wifi-api-overview) lets an app see the saved networks or switch between them. The name has to be typed because Android only tells it to apps that may see your exact location, which a printing app should not need.
 
 ## How it prints
 
@@ -100,6 +109,6 @@ Android only updates an app that is signed with the same key. Add two repository
 
 ## Privacy
 
-The app sends what you print only to printers on your network. On Android it also asks GitHub for the list of releases when it starts, to see if there is a newer version. That request holds nothing about you or your prints, though GitHub sees your internet address as any website does. The app has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them.
+The app sends what you print only to printers on your network. On Android it also asks GitHub for the list of releases when it starts, to see if there is a newer version. That request holds nothing about you or your prints, though GitHub sees your internet address as any website does. The app has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them. After a swipe, **Undo** can bring the entry back for a few seconds.
 
 The typeface is [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License.

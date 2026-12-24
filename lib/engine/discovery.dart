@@ -101,6 +101,13 @@ class PrinterFinder {
   }
 }
 
+/// The phone's own addresses. They change when it moves to another Wi-Fi, and unlike the name of
+/// the Wi-Fi they need no permission. Empty without a network.
+Future<String> ownAddresses() async {
+  final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4);
+  return ([for (final i in interfaces) ...i.addresses.map((a) => a.address)]..sort()).join(' ');
+}
+
 bool isPrivate(List<int> ip) =>
     ip[0] == 10 || (ip[0] == 172 && ip[1] >= 16 && ip[1] < 32) || (ip[0] == 192 && ip[1] == 168);
 
