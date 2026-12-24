@@ -73,7 +73,7 @@ The app draws each page itself, in the exact pixels the printer asks for, and se
 
 `JUST_PRINT_SHOTS=/tmp/shots flutter test test/flow_test.dart` saves a picture of every step.
 
-Pushing to `main` builds the APK. Put `[ios]` in the commit message, push a tag such as `v0.1.0`, or start the workflow by hand to build for iPhone too.
+To release, publish a new release on GitHub with a tag such as `v0.2.0`; the build adds both files to it. Pushing to `main` builds the APK. Put `[ios]` in the commit message, or start the workflow by hand to build for iPhone too.
 
 ### Signing the Android app
 

@@ -164,6 +164,10 @@ jobs:
         with:
           merge-multiple: true
           pattern: JustPrint-*
-      - run: gh release create "$GITHUB_REF_NAME" JustPrint.apk JustPrint-unsigned.ipa --title "Just Print $GITHUB_REF_NAME" --notes-file docs/release-notes.md --prerelease
+      # Works for a tag pushed with git and for a release published on github.com, which makes the tag.
+      - run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --title "Just Print $GITHUB_REF_NAME" --notes-file docs/release-notes.md --prerelease
+          gh release upload "$GITHUB_REF_NAME" JustPrint.apk JustPrint-unsigned.ipa --clobber
         env:
           GH_TOKEN: ${{ github.token }}
