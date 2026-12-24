@@ -94,7 +94,10 @@ void main() {
   }
 
   testWidgets('a printer that counts its pages: each sheet comes out when it is counted', (t) async {
+    // The order in which the real Xerox 3025 reported a print on 24 December 2026. For 11 seconds it
+    // called itself printing, and the job in progress, while no paper moved.
     await print(t, 'document.pdf');
+    printer.jobReasons = const ['job-interpreting'];
     await until(t, find.text('Waiting for the printer'));
     // However long it warms up, no paper shows.
     await settle(t, 4000);
