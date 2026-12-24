@@ -100,14 +100,22 @@ void main() {
   });
 
   // libcups is a separate implementation of both formats. CI installs it; elsewhere this is skipped.
-  final hasCups = Platform.isLinux &&
+  final hasCups =
+      Platform.isLinux &&
       Process.runSync('python3', ['-c', 'import ctypes; ctypes.CDLL("libcups.so.2")']).exitCode == 0;
   for (final format in RasterFormat.values) {
     for (final color in [false, true]) {
       test('libcups reads ${format.name} ${color ? 'colour' : 'grey'}', () {
         final dir = Directory.systemTemp.createTempSync('ras');
         addTearDown(() => dir.deleteSync(recursive: true));
-        final page = RasterPage(width: 300, height: 400, dpi: 300, color: color, pageCount: 2, mediaName: 'iso_a4_210x297mm');
+        final page = RasterPage(
+          width: 300,
+          height: 400,
+          dpi: 300,
+          color: color,
+          pageCount: 2,
+          mediaName: 'iso_a4_210x297mm',
+        );
         final all = BytesBuilder()..add(rasterFileHeader(format, 2));
         final sheets = [pattern(page, 'runs'), pattern(page, 'noise')];
         for (final px in sheets) {

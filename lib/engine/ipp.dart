@@ -129,8 +129,7 @@ class IppRequest {
 
   void boolean(String name, bool value) => _attribute(IppTag.boolean, name, [value ? 1 : 0]);
 
-  void resolution(String name, int dpi) =>
-      _attribute(IppTag.resolution, name, [..._int(dpi), ..._int(dpi), 3]);
+  void resolution(String name, int dpi) => _attribute(IppTag.resolution, name, [..._int(dpi), ..._int(dpi), 3]);
 
   /// Writes a collection. Values may be int, String (sent as keyword) or a nested map.
   void collection(String name, Map<String, Object> members) {
@@ -209,9 +208,7 @@ IppResponse parseIpp(Uint8List data) {
         member = utf8.decode(value, allowMalformed: true);
         result[member] = [];
       } else {
-        (result[member] ??= []).add(
-          tag == IppTag.beginCollection ? readCollection(depth + 1) : decode(tag, value),
-        );
+        (result[member] ??= []).add(tag == IppTag.beginCollection ? readCollection(depth + 1) : decode(tag, value));
       }
     }
   }
@@ -232,9 +229,7 @@ IppResponse parseIpp(Uint8List data) {
     final n = take(u16());
     final value = take(u16());
     if (n.isNotEmpty) name = utf8.decode(n, allowMalformed: true);
-    (groups.last.$2[name] ??= []).add(
-      tag == IppTag.beginCollection ? readCollection(0) : decode(tag, value),
-    );
+    (groups.last.$2[name] ??= []).add(tag == IppTag.beginCollection ? readCollection(0) : decode(tag, value));
   }
   return IppResponse(status, groups);
 }
@@ -252,10 +247,7 @@ class IppClient {
   final Uri uri;
   final HttpClient _http;
 
-  Uri get _httpUri => uri.replace(
-    scheme: uri.scheme == 'ipps' ? 'https' : 'http',
-    port: uri.hasPort ? uri.port : 631,
-  );
+  Uri get _httpUri => uri.replace(scheme: uri.scheme == 'ipps' ? 'https' : 'http', port: uri.hasPort ? uri.port : 631);
 
   void close() => _http.close(force: true);
 
@@ -284,9 +276,7 @@ class IppClient {
       );
     }
     final response = await request.close().timeout(timeout);
-    final body = await response
-        .fold(BytesBuilder(copy: false), (b, chunk) => b..add(chunk))
-        .timeout(timeout);
+    final body = await response.fold(BytesBuilder(copy: false), (b, chunk) => b..add(chunk)).timeout(timeout);
     if (response.statusCode != 200) {
       throw IppException(switch (response.statusCode) {
         401 || 403 => 'The printer wants a password. Turn off print authentication on the printer to use it here.',

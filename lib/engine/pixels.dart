@@ -33,8 +33,7 @@ class Bitmap {
       var i = y * 2 * width * 4;
       for (var x = 0; x < w; x++, i += 8, o += 4) {
         for (var c = 0; c < 3; c++) {
-          out[o + c] =
-              (rgba[i + c] + rgba[i + right + c] + rgba[i + below + c] + rgba[i + right + below + c] + 2) >> 2;
+          out[o + c] = (rgba[i + c] + rgba[i + right + c] + rgba[i + below + c] + rgba[i + right + below + c] + 2) >> 2;
         }
         out[o + 3] = 255;
       }
@@ -50,7 +49,9 @@ class ColorMap {
       _m = Float64List.fromList(
         color
             ? [m[0], m[1], m[2], m[4], m[5], m[6], m[7], m[9], m[10], m[11], m[12], m[14]]
-            : [for (final c in [0, 1, 2, 4]) 0.2126 * m[c] + 0.7152 * m[c + 5] + 0.0722 * m[c + 10]],
+            : [
+                for (final c in [0, 1, 2, 4]) 0.2126 * m[c] + 0.7152 * m[c + 5] + 0.0722 * m[c + 10],
+              ],
       );
 
   final bool color;

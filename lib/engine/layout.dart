@@ -41,12 +41,7 @@ class PageEdit {
   final double brightness, contrast, saturation;
 
   bool get isPlain =>
-      mode == FitMode.fit &&
-      turns == 0 &&
-      zoom == 1 &&
-      offset == Offset.zero &&
-      landscape == null &&
-      !hasColorEdit;
+      mode == FitMode.fit && turns == 0 && zoom == 1 && offset == Offset.zero && landscape == null && !hasColorEdit;
   bool get hasColorEdit => tone != Tone.color || brightness != 0 || contrast != 0 || saturation != 0;
 
   PageEdit copyWith({
@@ -167,12 +162,7 @@ class PageLayout {
     final ph = (landscape ? paper.width : paper.height).toDouble();
     // The sheet is always fed upright. Its margins turn with it.
     final m = landscape ? margins.turned : margins;
-    final printable = Rect.fromLTRB(
-      m.left.toDouble(),
-      m.top.toDouble(),
-      pw - m.right,
-      ph - m.bottom,
-    );
+    final printable = Rect.fromLTRB(m.left.toDouble(), m.top.toDouble(), pw - m.right, ph - m.bottom);
     final scale = switch (edit.mode) {
       FitMode.fit => math.min(printable.width / cw, printable.height / ch),
       FitMode.fill => math.max(printable.width / cw, printable.height / ch),

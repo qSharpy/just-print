@@ -49,6 +49,7 @@ class Paper {
       }
     }
     final raw = keyword.split('_')[1].replaceAll('-', ' ');
+    if (raw.length < 3) return Paper(keyword, '${a.round()} × ${b.round()} ${m[3]}', width, height);
     return Paper(keyword, raw[0].toUpperCase() + raw.substring(1), width, height);
   }
 }

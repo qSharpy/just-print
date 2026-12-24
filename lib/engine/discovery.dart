@@ -61,10 +61,15 @@ class PrinterFinder {
   /// Knocks on port 631 at every address of the phone's own network.
   Future<int> scan({void Function(double)? onProgress}) async {
     final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4);
-    final own = {for (final i in interfaces) for (final a in i.addresses) if (isPrivate(a.rawAddress)) a.address};
+    final own = {
+      for (final i in interfaces)
+        for (final a in i.addresses)
+          if (isPrivate(a.rawAddress)) a.address,
+    };
     final targets = [
       for (final net in {for (final a in own) a.substring(0, a.lastIndexOf('.'))})
-        for (var h = 1; h < 255; h++) if (!own.contains('$net.$h')) '$net.$h',
+        for (var h = 1; h < 255; h++)
+          if (!own.contains('$net.$h')) '$net.$h',
     ];
     var next = 0, done = 0, hits = 0;
     Future<void> walk() async {

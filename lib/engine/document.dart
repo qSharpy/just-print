@@ -63,13 +63,8 @@ abstract class DocPage {
   /// A picture for the screen, at most [longEdge] pixels long.
   Future<ui.Image> preview(int longEdge);
 
-  PageLayout layout(Paper paper, PaperMargins margins, PageEdit edit) => PageLayout.resolve(
-    contentSize: size,
-    naturalSize: natural,
-    paper: paper,
-    margins: margins,
-    edit: edit,
-  );
+  PageLayout layout(Paper paper, PaperMargins margins, PageEdit edit) =>
+      PageLayout.resolve(contentSize: size, naturalSize: natural, paper: paper, margins: margins, edit: edit);
 }
 
 class PdfDocPage extends DocPage {
@@ -119,12 +114,7 @@ class ImageDocPage extends DocPage {
 
 Future<ui.Image> _toImage(Uint8List bgra, int width, int height) async {
   final buffer = await ui.ImmutableBuffer.fromUint8List(bgra);
-  final descriptor = ui.ImageDescriptor.raw(
-    buffer,
-    width: width,
-    height: height,
-    pixelFormat: ui.PixelFormat.bgra8888,
-  );
+  final descriptor = ui.ImageDescriptor.raw(buffer, width: width, height: height, pixelFormat: ui.PixelFormat.bgra8888);
   final codec = await descriptor.instantiateCodec();
   final frame = await codec.getNextFrame();
   codec.dispose();
@@ -162,10 +152,7 @@ class PrintDocument {
   bool get isPhotos => files.every((f) => f.kind == SourceKind.image);
 
   /// Opens files as one document. [password] is asked again until it fits or it returns null.
-  static Future<PrintDocument> open(
-    List<SourceFile> files, {
-    Future<String?> Function()? password,
-  }) async {
+  static Future<PrintDocument> open(List<SourceFile> files, {Future<String?> Function()? password}) async {
     final pages = <DocPage>[];
     final open = <PdfDocument>[];
     try {

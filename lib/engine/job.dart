@@ -190,7 +190,8 @@ class PrintJob {
       if (e is SocketException || e is HttpException || e is TimeoutException || e is HandshakeException) {
         return const JobResult(
           JobOutcome.failed,
-          message: 'The connection to the printer was lost. Check that it is on and on the same Wi-Fi. '
+          message:
+              'The connection to the printer was lost. Check that it is on and on the same Wi-Fi. '
               'Look at the printer before trying again, as some pages may already have come out.',
         );
       }
@@ -234,7 +235,9 @@ class PrintJob {
       if (caps.colorModes.contains(mode) && ok('print-color-mode')) {
         r.string(IppTag.keyword, 'print-color-mode', mode);
       }
-      if (caps.qualities.length > 1 && ok('print-quality')) r.integer('print-quality', s.quality.ipp, tag: IppTag.enumeration);
+      if (caps.qualities.length > 1 && ok('print-quality')) {
+        r.integer('print-quality', s.quality.ipp, tag: IppTag.enumeration);
+      }
       if (delivery.raster == null && can.contains('print-scaling')) {
         r.string(IppTag.keyword, 'print-scaling', s.borderless ? 'fill' : 'none');
       }
@@ -244,7 +247,13 @@ class PrintJob {
 
   (Sides, String) get _sides => sidesFor(settings, caps, pages);
 
-  Future<int> _send(IppClient client, Delivery delivery, File file, bool repeated, void Function(double) progress) async {
+  Future<int> _send(
+    IppClient client,
+    Delivery delivery,
+    File file,
+    bool repeated,
+    void Function(double) progress,
+  ) async {
     // Rendering a large page takes a while; the printer still has to print it before it answers.
     const patience = Duration(minutes: 5);
     var full = true;
@@ -535,9 +544,7 @@ class _RenderWorker {
     format: format,
     matrix: matrix,
     place: place,
-    picture: picture == null
-        ? null
-        : (picture.width, picture.height, TransferableTypedData.fromList([picture.rgba])),
+    picture: picture == null ? null : (picture.width, picture.height, TransferableTypedData.fromList([picture.rgba])),
     path: path,
   ));
 

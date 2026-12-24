@@ -142,6 +142,13 @@ class PrinterCaps {
   final (int, int) version;
   final bool compressionAttribute;
 
+  /// Stands in for a printer that is reached through the phone's own print dialog.
+  static final anyPdf = PrinterCaps.fromIpp({
+    'document-format-supported': ['application/pdf'],
+    'color-supported': [true],
+    'printer-resolution-supported': [const IppResolution(300, 300)],
+  });
+
   /// What stops or worries the printer, in plain words, or null.
   String? get problem => describeReasons(reasons) ?? (state == 5 ? 'The printer is stopped' : null);
 
@@ -153,7 +160,8 @@ class PrinterCaps {
     final colorModes = {...a.texts('print-color-mode-supported'), ...a.texts('output-mode-supported')};
     var color = a.flag('color-supported') ?? colorModes.contains('color');
     var resolutions = <int>[
-      for (final r in a['printer-resolution-supported'] ?? const []) if (r is IppResolution && r.x == r.y) r.x,
+      for (final r in a['printer-resolution-supported'] ?? const [])
+        if (r is IppResolution && r.x == r.y) r.x,
     ];
     if (delivery == Delivery.urf && urf.isNotEmpty) {
       color = color && urf.any((k) => k.startsWith('SRGB24'));
@@ -214,7 +222,10 @@ class PrinterCaps {
     }
 
     final levels = a.numbers('print-quality-supported');
-    final qualities = [for (final q in PrintQuality.values) if (levels.contains(q.ipp)) q];
+    final qualities = [
+      for (final q in PrintQuality.values)
+        if (levels.contains(q.ipp)) q,
+    ];
 
     return PrinterCaps(
       name: a.text('printer-info') ?? a.text('printer-name') ?? '',

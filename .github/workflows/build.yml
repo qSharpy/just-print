@@ -39,7 +39,12 @@ jobs:
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - run: flutter analyze
-      - run: flutter test
+      - name: Install a simulated printer for the tests
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq cups-ipp-utils avahi-daemon libcups2-dev
+          sudo systemctl start avahi-daemon
+      - run: flutter test --concurrency=1
       - name: Set up the release key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

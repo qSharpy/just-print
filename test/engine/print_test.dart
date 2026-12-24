@@ -1,7 +1,6 @@
 @TestOn('linux')
 library;
 
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
@@ -13,16 +12,18 @@ import 'package:just_print/engine/media.dart';
 import 'package:just_print/engine/printer.dart';
 import 'package:pdfrx/pdfrx.dart' show pdfrxInitialize;
 
+import '../simulator.dart';
+
 /// Runs whole jobs against ippeveprinter, the IPP reference printer from CUPS, and reads the
 /// result with libcups. Set JUST_PRINT_OUT to keep the decoded pages.
 void main() {
-  final binding = TestWidgetsFlutterBinding.ensureInitialized();
-  binding.reassembleApplication;
+  TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = null;
-  final missing = Process.runSync('which', ['ippeveprinter']).exitCode != 0;
+  final missing = !Simulator.isInstalled;
   final skip = missing ? 'ippeveprinter (cups-ipp-utils) is not installed' : false;
 
   late Directory dir;
+  late Simulator simulator;
   final printers = <Process>[];
 
   setUpAll(() async => pdfrxInitialize());
@@ -43,37 +44,13 @@ void main() {
   });
 
   Future<Uri> simulate(String conf) async {
-    final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final port = socket.port;
-    await socket.close();
-    final spool = Directory('${dir.path}/spool')..createSync();
-    final process = await Process.start('ippeveprinter', [
-      '-r', 'off', '-n', 'localhost', '-p', '$port', '-d', spool.path, '-k', '-a', 'tool/$conf', 'Simulated', //
-    ]);
-    printers.add(process);
-    process.stdout.drain<void>();
-    process.stderr.transform(utf8.decoder).listen((s) => s.contains('rror') ? printOnFailure(s) : null);
-    for (var i = 0; i < 50; i++) {
-      try {
-        (await Socket.connect('localhost', port)).destroy();
-        return Uri.parse('ipp://localhost:$port/ipp/print');
-      } catch (_) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
-    }
-    throw StateError('ippeveprinter did not start');
+    final s = simulator = await Simulator.start(conf, dir);
+    printers.add(s.process);
+    return s.uri;
   }
 
-  File spooled() => Directory('${dir.path}/spool')
-      .listSync(recursive: true)
-      .whereType<File>()
-      .singleWhere((f) => f.lengthSync() > 0 && RegExp(r'\.(urf|pwg|ras|prn|jpg|pdf|bin)$').hasMatch(f.path));
-
-  List<Map<String, Object?>> decode(File job, String name) {
-    final r = Process.runSync('python3', ['tool/decode_raster.py', job.path, '${dir.path}/page-$name']);
-    expect(r.exitCode, 0, reason: '${r.stderr}');
-    return LineSplitter.split(r.stdout as String).map((l) => (jsonDecode(l) as Map).cast<String, Object?>()).toList();
-  }
+  File spooled() => simulator.job;
+  List<Map<String, Object?>> decode(File job, String name) => Simulator.decode(job, '${dir.path}/page-$name');
 
   Future<(JobResult, PrinterCaps)> print(
     Uri uri,
@@ -113,7 +90,9 @@ void main() {
       final progress = <JobProgress>[];
       final (result, caps) = await print(
         uri,
-        (d) => [for (final i in [0, 2]) (page: d.pages[i], edit: const PageEdit())],
+        (d) => [
+          for (final i in [0, 2]) (page: d.pages[i], edit: const PageEdit()),
+        ],
         'document.pdf',
         const PrintSettings(copies: 2),
         progress: progress,
@@ -221,6 +200,68 @@ void main() {
       await doc.close();
     });
   }, skip: missing);
+
+  testWidgets('printers that only take PDF or JPEG get the same pages', (t) async {
+    await run(t, () async {
+      final doc = await PrintDocument.open([await SourceFile.detect('test/fixtures/document.pdf')]);
+      final pages = <PageJob>[for (final p in doc.pages.take(2)) (page: p, edit: const PageEdit())];
+      for (final delivery in [Delivery.pdf, Delivery.jpeg]) {
+        final files = await renderJob(
+          pages: pages,
+          settings: const PrintSettings(),
+          caps: PrinterCaps.anyPdf,
+          delivery: delivery,
+          dir: Directory('${dir.path}/${delivery.name}')..createSync(),
+        );
+        expect(files.length, delivery == Delivery.pdf ? 1 : 2);
+        final out = await PrintDocument.open([await SourceFile.detect(files.first.path)]);
+        expect(out.pages.length, delivery == Delivery.pdf ? 2 : 1);
+        final size = out.pages.first.size;
+        expect(size.width / size.height, closeTo(210 / 297, 0.001));
+        // A pixel inside the cyan box at the bottom left of the page.
+        final image = await out.pages.first.preview(1000);
+        final px = (await image.toByteData())!;
+        final at = ((image.height * 0.86).round() * image.width + (image.width * 0.2).round()) * 4;
+        expect(px.getUint8(at), lessThan(40));
+        expect(px.getUint8(at + 2), greaterThan(160));
+        image.dispose();
+        await out.close();
+      }
+      await doc.close();
+    });
+  });
+
+  testWidgets('a secure printer with a home-made certificate is accepted', (t) async {
+    await run(t, () async {
+      final made = Process.runSync('openssl', [
+        ...'req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=EPSON -keyout'.split(' '),
+        '${dir.path}/key.pem',
+        '-out',
+        '${dir.path}/cert.pem',
+      ]);
+      expect(made.exitCode, 0);
+      final server = await HttpServer.bindSecure(
+        'localhost',
+        0,
+        SecurityContext()
+          ..useCertificateChain('${dir.path}/cert.pem')
+          ..usePrivateKey('${dir.path}/key.pem'),
+      );
+      addTearDown(() => server.close(force: true));
+      server.listen((request) async {
+        await request.drain<void>();
+        // Version 2.0, successful, request 1, then one printer attribute.
+        const name = 'printer-make-and-model', value = 'EPSON L18050 Series';
+        request.response.add([
+          ...[2, 0, 0, 0, 0, 0, 0, 1, 4, 0x41, 0, name.length, ...name.codeUnits],
+          ...[0, value.length, ...value.codeUnits, 3],
+        ]);
+        await request.response.close();
+      });
+      final caps = await fetchCaps(Uri.parse('ipps://localhost:${server.port}/ipp/print'));
+      expect(caps.model, 'EPSON L18050 Series');
+    });
+  });
 
   test('skips are visible', () {}, skip: skip);
 

@@ -1,0 +1,68 @@
+import 'package:bonsoir/bonsoir.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:just_print/engine/discovery.dart';
+import 'package:just_print/engine/ipp.dart';
+import 'package:just_print/engine/media.dart';
+import 'package:just_print/engine/printer.dart';
+
+void main() {
+  test('a printer found by Bonjour gets a usable address', () {
+    final ref = refFromService(
+      BonsoirService(
+        name: 'Xerox WorkCentre 3025 (24:DE:B1)',
+        type: '_ipp._tcp',
+        port: 631,
+        hostAddresses: const ['fe80::1', '192.168.1.40'],
+        attributes: const {'rp': 'ipp/print', 'ty': 'Xerox WorkCentre 3025', 'UUID': 'ABC-1'},
+      ),
+    )!;
+    expect(ref.uri.toString(), 'ipp://192.168.1.40:631/ipp/print');
+    expect(ref.id, 'abc-1');
+  });
+
+  test('a service that has not been resolved yet is ignored', () {
+    expect(refFromService(BonsoirService(name: 'x', type: '_ipp._tcp', port: 0)), null);
+  });
+
+  test('a printer without a known format is recognised as such', () {
+    final caps = PrinterCaps.fromIpp({
+      'document-format-supported': ['application/octet-stream', 'application/x-QPDL'],
+    });
+    expect(caps.delivery, null);
+  });
+
+  test('resolution stays sensible', () {
+    final epson = PrinterCaps.fromIpp({
+      'document-format-supported': ['image/urf'],
+      'color-supported': [true],
+      'urf-supported': ['SRGB24', 'W8', 'RS360-720'],
+    });
+    expect(epson.resolutionFor(paper: Paper.a4, color: true, quality: PrintQuality.normal), 360);
+    expect(epson.resolutionFor(paper: Paper.a4, color: true, quality: PrintQuality.best), 720);
+    // A3+ at 720 dpi would be over 380 MB.
+    final big = Paper.known.firstWhere((p) => p.label == 'A3+');
+    expect(epson.resolutionFor(paper: big, color: true, quality: PrintQuality.best), 360);
+  });
+
+  test('paper names are read, ranges are not', () {
+    expect(Paper.fromKeyword('iso_a4_210x297mm')!.label, 'A4');
+    expect(Paper.fromKeyword('na_letter_8.5x11in')!.width, 21590);
+    expect(Paper.fromKeyword('custom_min_76x127mm'), null);
+    expect(Paper.fromKeyword('arch_b_12x18in')!.label, '12 × 18 in');
+    expect(Paper.fromKeyword('auto'), null);
+  });
+
+  test('broken answers are refused, not crashed on', () {
+    final good = IppRequest(IppOp.getPrinterAttributes, Uri.parse('ipp://x/ipp/print')).finish();
+    for (var n = 0; n < good.length; n++) {
+      try {
+        parseIpp(good.sublist(0, n));
+      } on IppException catch (_) {}
+    }
+  });
+
+  test('printer worries are put in words', () {
+    expect(describeReasons(['media-empty-error']), 'Out of paper');
+    expect(describeReasons(['none']), null);
+  });
+}

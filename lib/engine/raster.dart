@@ -61,7 +61,11 @@ Uint8List _urfHeader(RasterPage p) {
   d.setUint8(1, p.color ? 1 : 0); // sRGB or sGray
   // 0 rather than 1 for one-sided: readers treat both the same, but at least one
   // Samsung-built engine is reported to reject 1.
-  d.setUint8(2, switch (p.sides) { Sides.one => 0, Sides.shortEdge => 2, Sides.longEdge => 3 });
+  d.setUint8(2, switch (p.sides) {
+    Sides.one => 0,
+    Sides.shortEdge => 2,
+    Sides.longEdge => 3,
+  });
   d.setUint8(3, p.quality);
   d.setUint32(12, p.width);
   d.setUint32(16, p.height);
