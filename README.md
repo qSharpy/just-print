@@ -23,8 +23,8 @@ Print documents and photos from your phone. No ads, no account, nothing leaves y
 
 Needs Android 7 or newer.
 
-1. On the phone, open this repository's **Actions** tab, choose the newest **Build** with a green tick, and download **JustPrint-android**. You need to be signed in to GitHub.
-2. Open the downloaded zip and tap **JustPrint.apk**.
+1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download **JustPrint.apk** from the newest one. While the repository is private you need to be signed in to GitHub.
+2. Tap the downloaded file.
 3. Android asks whether your browser or file app may install apps. Allow it, go back and tap **Install**. If Play Protect warns that it does not know the app, choose to install anyway.
 
 Google is adding [developer verification](https://developer.android.com/developer-verification/guides) for apps from outside its store. It started in four countries in September 2026 and is due everywhere in 2027. After that, installing will need extra steps on the phone unless this app is registered.
@@ -33,7 +33,7 @@ Google is adding [developer verification](https://developer.android.com/develope
 
 Apple only runs apps signed with an Apple account, so the file built here is unsigned and has to be signed as you install it. You need a Mac or PC once, and it works with a free Apple account.
 
-1. From **Actions**, download **JustPrint-ios-unsigned** and unzip it to get `JustPrint-unsigned.ipa`. Builds started from a release or by hand contain it.
+1. Download **JustPrint-unsigned.ipa** from [Releases](https://github.com/qSharpy/just-print/releases).
 2. Install [AltStore Classic](https://altstore.io) on your computer and use it to put AltStore on the iPhone.
 3. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode** and trust your account under **Settings > General > VPN & Device Management**.
 4. Copy the `.ipa` to the iPhone, open it in Files, and share it to AltStore.
