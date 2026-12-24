@@ -315,6 +315,12 @@ Message? describeReasons(List<String> reasons) {
 
 /// Asks the printer at [uri] what it can do.
 Future<PrinterCaps> fetchCaps(Uri uri) async {
+  final (attributes, version) = await fetchAttributes(uri);
+  return PrinterCaps.fromIpp(attributes, version: version);
+}
+
+/// Everything the printer at [uri] says about itself, and the version of IPP it understood.
+Future<(IppAttributes, (int, int))> fetchAttributes(Uri uri) async {
   final client = IppClient(uri);
   try {
     for (final version in const [(2, 0), (1, 1)]) {
@@ -327,7 +333,7 @@ Future<PrinterCaps> fetchCaps(Uri uri) async {
         final code = '0x${response.status.toRadixString(16)}';
         throw IppException((l) => l.errorNotDescribed(code));
       }
-      return PrinterCaps.fromIpp(response.group(IppTag.printer), version: version);
+      return (response.group(IppTag.printer), version);
     }
     throw IppException((l) => l.errorProtocol);
   } finally {

@@ -8,9 +8,11 @@ import '../engine/document.dart';
 import '../engine/job.dart';
 import '../engine/layout.dart';
 import '../engine/printer.dart';
+import '../l10n/app_localizations_en.dart';
 import '../l10n/l10n.dart';
 import 'app.dart';
 import 'paper.dart';
+import 'report.dart';
 import 'theme.dart';
 
 /// The print itself. The sheet stays in the printer until the printer says that it is printing, and
@@ -42,6 +44,7 @@ class _PrintingScreenState extends State<PrintingScreen> with SingleTickerProvid
   PrintJob? _job;
   JobProgress _progress = const JobProgress(JobStage.preparing, 0);
   JobResult? _result;
+  HistoryEntry? _entry;
   bool _cancelling = false;
 
   /// How many sheets are out: 1.4 is the first one, and a good part of the second.
@@ -81,21 +84,18 @@ class _PrintingScreenState extends State<PrintingScreen> with SingleTickerProvid
     );
     final result = await job.run();
     final now = DateTime.now();
-    unawaited(
-      scope.store.addPrint(
-        HistoryEntry(
-          id: '${now.microsecondsSinceEpoch}',
-          time: now,
-          title: title,
-          printer: widget.printer.shortName,
-          files: widget.doc.files,
-          pages: widget.pages,
-          settings: widget.settings,
-          outcome: result.outcome,
-          message: result.message?.call(l),
-        ),
-      ),
+    final entry = _entry = HistoryEntry(
+      id: '${now.microsecondsSinceEpoch}',
+      time: now,
+      title: title,
+      printer: widget.printer.shortName,
+      files: widget.doc.files,
+      pages: widget.pages,
+      settings: widget.settings,
+      outcome: result.outcome,
+      message: result.message?.call(l),
     );
+    unawaited(scope.store.addPrint(entry));
     unawaited(scope.printerStatus.refresh());
     if (!mounted) return;
     setState(() => _result = result);
@@ -275,6 +275,18 @@ class _PrintingScreenState extends State<PrintingScreen> with SingleTickerProvid
                       ),
                       onPressed: () => Navigator.pop(context, bad || result.outcome == JobOutcome.cancelled),
                       child: Text(bad || result.outcome == JobOutcome.cancelled ? l.backToPages : l.done),
+                    ),
+                  if (bad)
+                    TextButton(
+                      key: const Key('report-printer'),
+                      style: TextButton.styleFrom(foregroundColor: Inks.black),
+                      onPressed: () => showReport(
+                        context,
+                        widget.printer,
+                        last: _entry,
+                        error: result?.message?.call(AppLocalizationsEn()),
+                      ),
+                      child: Text(l.sendPrinterReport),
                     ),
                 ],
               ),

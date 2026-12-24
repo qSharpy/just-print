@@ -115,6 +115,27 @@ void main() {
     });
   }, skip: missing);
 
+  // Stand-ins made from printer reports are tried by being in the folder.
+  for (final conf in Directory(
+    'tool',
+  ).listSync().map((f) => f.uri.pathSegments.last).where((n) => n.endsWith('.conf'))) {
+    testWidgets('$conf: one page with the usual settings arrives whole', (t) async {
+      await run(t, () async {
+        final (result, caps) = await print(
+          await simulate(conf),
+          (d) => [(page: d.pages.first, edit: const PageEdit())],
+          'document.pdf',
+          const PrintSettings(),
+        );
+        expect(result.outcome, JobOutcome.completed, reason: result.message?.call(AppLocalizationsEn()));
+        if (caps.delivery?.raster == null) return; // Nothing here reads the others.
+        final page = decode(spooled(), conf).single;
+        expect(page['bpp'], caps.color ? 24 : 8);
+        expect(caps.resolutions, contains(page['dpi']));
+      });
+    }, skip: missing);
+  }
+
   testWidgets('Epson stand-in: a borderless colour photo fills A3+', (t) async {
     await run(t, () async {
       final uri = await simulate('epson_l18050.conf');

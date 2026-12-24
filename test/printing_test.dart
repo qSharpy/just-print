@@ -142,6 +142,22 @@ void main() {
     await leave(t);
   });
 
+  testWidgets('a print that failed can be reported, with the reason but not the name of the file', (t) async {
+    await print(t, 'photo.jpg');
+    printer.jobReasons = const ['document-unprintable-error'];
+    printer.jobState = 8;
+    await until(t, find.text('It did not print'));
+    await shot(t, '56-failed');
+    await t.tap(find.byKey(const Key('report-printer')));
+    await until(t, find.byKey(const Key('report')));
+    final text = t.widget<SelectableText>(find.byKey(const Key('report'))).data!;
+    expect(text, contains('does not print'));
+    expect(text, contains('Error: The printer could not read the pages the app sent.'));
+    expect(text, contains('Last print: failed, photos, 1 page'));
+    expect(text, isNot(contains('photo.jpg')));
+    await leave(t);
+  });
+
   testWidgets('a printer that forgets the job: the app does not claim that the page is out', (t) async {
     await print(t, 'photo.jpg');
     printer.jobState = null;

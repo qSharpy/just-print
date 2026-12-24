@@ -211,5 +211,19 @@
   "errorHttp": "Imprimanta a refuzat conexiunea (HTTP {code}).",
   "errorNotDescribed": "Imprimanta nu a spus ce poate face (eroarea {code}).",
   "errorProtocol": "Imprimanta folosește o versiune a protocolului de printare pe care aplicația nu o cunoaște.",
-  "errorBadAddress": "Aceasta nu pare o adresă de imprimantă. Încearcă ceva de forma 192.168.1.50."
+  "errorBadAddress": "Aceasta nu pare o adresă de imprimantă. Încearcă ceva de forma 192.168.1.50.",
+  "sendPrinterReport": "Trimite un raport despre imprimantă",
+  "printerReport": "Raport despre imprimantă",
+  "reportIntro": "Spune-ne cum se descurcă imprimanta ta, ca aplicația să meargă pe cât mai multe. Raportul se deschide pe GitHub, unde îl poți citi și modifica. Devine public doar când îl publici, iar pentru asta ai nevoie de un cont GitHub gratuit.",
+  "reportQuestion": "Cum printează {printer}?",
+  "verdictGood": "Paginile arată bine",
+  "verdictBad": "Paginile arată greșit",
+  "verdictNothing": "Nu iese nimic",
+  "verdictUntried": "Nu am încercat încă",
+  "reportContents": "Ce conține raportul",
+  "reportPrivacy": "Modelul și funcțiile imprimantei și cum a mers ultima printare. Fără adrese, număr de serie, numele imprimantei sau numele documentelor.",
+  "openOnGithub": "Deschide pe GitHub",
+  "copyReport": "Copiază raportul",
+  "reportCopied": "Raport copiat",
+  "reportNotOpened": "Browserul nu s-a deschis. Copiază raportul în schimb."
 }

@@ -55,6 +55,16 @@ class MainActivity : FlutterActivity() {
                 result.error("wifi", e.message, null)
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "just_print/web").setMethodCallHandler { call, result ->
+            if (call.method != "open") return@setMethodCallHandler result.notImplemented()
+            try {
+                browse(Uri.parse(call.arguments as String))
+                result.success(null)
+            } catch (e: Exception) {
+                Log.w("JustPrint", "Could not open the browser", e)
+                result.error("web", e.message, null)
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "just_print/update").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
@@ -79,6 +89,18 @@ class MainActivity : FlutterActivity() {
             startActivity(list)
         } catch (e: ActivityNotFoundException) {
             startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) // Not every phone maker has the short list.
+        }
+    }
+
+    /** Goes to the browser itself, because an app that handles GitHub links may drop the filled-in text. */
+    private fun browse(address: Uri) {
+        val page = Intent(Intent.ACTION_VIEW, address).addCategory(Intent.CATEGORY_BROWSABLE)
+        try {
+            startActivity(Intent(page).apply {
+                selector = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
+            })
+        } catch (e: ActivityNotFoundException) {
+            startActivity(page)
         }
     }
 
