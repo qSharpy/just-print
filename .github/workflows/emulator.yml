@@ -16,7 +16,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: JustPrint-android
-          run-id: 51606490608
+          run-id: 51613306839
           github-token: ${{ github.token }}
       - name: Start an Android phone and a simulated Xerox
         run: |

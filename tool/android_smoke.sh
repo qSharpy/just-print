@@ -45,6 +45,9 @@ open-pdf)
   sleep 2
   ;;
 print)
+  # Leave nothing of the last step behind: its file manager looks just like the app's file chooser.
+  adb shell am force-stop $(adb shell pm list packages documentsui | head -1 | tr -d '\r' | cut -d: -f2)
+  adb shell am force-stop $APP
   adb shell am start -W -n $APP/.MainActivity
   wait_for "Choose your printer"
   tap "Choose your printer"
@@ -56,6 +59,8 @@ print)
   adb shell input keyevent KEYCODE_ENTER
   wait_for "Ready"
   tap '"Files"'
+  sleep 5
+  adb shell dumpsys activity activities | grep -E "topResumedActivity|ACTION|act=" | head -5
   wait_for "document.pdf"
   tap "document.pdf"
   sleep 2
