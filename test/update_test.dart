@@ -25,6 +25,7 @@ void main() {
   late List<String> installed;
   late bool broken;
   var asked = 0;
+  var offline = 0;
 
   Map<String, Object?> release(String tag, {bool draft = false, bool apkReady = true, String? digest}) => {
     'tag_name': tag,
@@ -48,11 +49,17 @@ void main() {
     installed = [];
     broken = false;
     asked = 0;
+    offline = 0;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     base = Uri.parse('http://localhost:${server.port}');
     server.listen((r) async {
       if (r.uri.path == '/releases') {
         asked++;
+        if (asked <= offline) {
+          r.response.statusCode = 503;
+          await r.response.close();
+          return;
+        }
         r.response.write(jsonEncode(releases));
       } else if (r.uri.path == '/moved') {
         await r.response.redirect(base.resolve('/apk')); // As GitHub does.
@@ -135,10 +142,19 @@ void main() {
     expect(u.step, UpdateStep.downloaded);
   });
 
-  test('stays quiet without internet', () async {
-    final u = Updates(Directory('${dir.path}/updates'), releases: Uri.parse('http://localhost:1/'));
+  test('stays quiet without internet, and finds the update once there is some', () async {
+    offline = 2;
+    final u = Updates(
+      Directory('${dir.path}/updates'),
+      releases: base.resolve('/releases'),
+      retry: const Duration(milliseconds: 20),
+    );
+    addTearDown(u.dispose);
     await u.check();
     expect(u.release, null);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(u.release!.name, '0.2.0');
+    expect(asked, 3);
   });
 
   final screen = GlobalKey();

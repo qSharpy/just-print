@@ -14,7 +14,7 @@ wait_for() {
     sleep 2
   done
   echo "not on screen: $1"; screen | grep -oE '(text|content-desc)="[^"]+"' || true
-  adb logcat -d -t 300 | grep -E "flutter|AndroidRuntime|FATAL|JustPrint|SecurityException" || true
+  adb logcat -d | grep -E "flutter|FATAL|JustPrint|SecurityException" | tail -40 || true
   return 1
 }
 tap() { # Taps the middle of the first element with this text
@@ -28,6 +28,8 @@ case $1 in
 update)
   # OldJustPrint.apk calls itself 0.0.1, so it finds the newest real release on GitHub and installs it.
   adb install -r OldJustPrint.apk
+  adb shell dumpsys package $APP | grep -m1 versionName
+  adb logcat -c
   adb shell am start -W -n $APP/.MainActivity
   wait_for "Choose your printer"
   wait_for 'content-desc="Update"'

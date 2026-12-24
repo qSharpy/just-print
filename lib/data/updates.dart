@@ -57,13 +57,17 @@ Release? newestRelease(Object? json, Version installed) {
 enum UpdateStep { available, downloading, downloaded, downloadFailed, installFailed }
 
 class Updates extends ChangeNotifier {
-  Updates(this.folder, {Uri? releases})
+  Updates(this.folder, {Uri? releases, this.retry = const Duration(seconds: 15)})
     : releases = releases ?? Uri.https('api.github.com', '/repos/qSharpy/just-print/releases', {'per_page': '20'});
 
   /// Where downloads are kept. Android shares this folder with its installer, see update_paths.xml.
   final Directory folder;
   final Uri releases;
 
+  /// How long to wait after a failed check. Doubles each time, for [_tries] checks in all.
+  final Duration retry;
+
+  static const _tries = 4;
   static const _phone = MethodChannel('just_print/update');
   static const _pause = Duration(hours: 6);
 
@@ -76,12 +80,21 @@ class Updates extends ChangeNotifier {
   bool _checking = false;
   HttpClient? _download;
   bool _gone = false;
+  int _failed = 0;
+  Timer? _again;
 
   double get progress => release == null ? 0 : received / release!.size;
   File _file(Release r) => File(p.join(folder.path, 'JustPrint-${r.name}.apk'));
 
-  /// Looks for a newer version, at most every few hours. Without internet it stays quiet.
-  Future<void> check() async {
+  /// Looks for a newer version, at most every few hours. Without internet it stays quiet and tries a
+  /// few more times, since a phone is often still connecting when the app opens.
+  Future<void> check() {
+    _failed = 0;
+    return _check();
+  }
+
+  Future<void> _check() async {
+    _again?.cancel();
     final last = _checked;
     if (_checking || _download != null || (last != null && DateTime.now().difference(last) < _pause)) return;
     _checking = true;
@@ -102,6 +115,7 @@ class Updates extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('No update check: $e');
+      if (!_gone && ++_failed < _tries) _again = Timer(retry * (1 << (_failed - 1)), _check);
     } finally {
       client.close(force: true);
       _checking = false;
@@ -203,6 +217,7 @@ class Updates extends ChangeNotifier {
   @override
   void dispose() {
     _gone = true;
+    _again?.cancel();
     cancel();
     super.dispose();
   }
