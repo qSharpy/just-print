@@ -142,6 +142,8 @@
   "cancelling": "Se anulează",
   "preparingYourPages": "Se pregătesc paginile",
   "sendingToPrinter": "Se trimite la imprimantă",
+  "waitingForPrinter": "Se așteaptă imprimanta",
+  "printerHasPages": "A primit paginile. Foaia iese aici când anunță imprimanta.",
   "printed": "S-a printat",
   "collectFrom": "Ridică paginile de la {printer}.",
   "sentToPrinter": "Trimis la imprimantă",

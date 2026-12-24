@@ -203,7 +203,15 @@ class _PagePainter extends CustomPainter {
 /// The app's picture: a printer slot with a sheet in it. The sheet hangs down, or rises out of
 /// the slot top first when [rising].
 class PrinterSlot extends StatelessWidget {
-  const PrinterSlot({super.key, required this.out, required this.child, required this.sheetWidth, this.rising = false});
+  const PrinterSlot({
+    super.key,
+    required this.out,
+    required this.child,
+    required this.sheetWidth,
+    this.rising = false,
+    this.behind,
+    this.light,
+  });
 
   /// How much of the sheet is out, 0 to 1.
   final double out;
@@ -211,35 +219,44 @@ class PrinterSlot extends StatelessWidget {
   final double sheetWidth;
   final bool rising;
 
+  /// What lies where the sheet will end up: an empty space, or the sheet before it.
+  final Widget? behind;
+
+  /// Drawn in the mouth of the slot.
+  final Widget? light;
+
   @override
   Widget build(BuildContext context) {
     final at = rising ? Alignment.bottomCenter : Alignment.topCenter;
     final hidden = 1 - out.clamp(0.0, 1.0);
+    Widget place(Widget sheet) => Positioned.fill(
+      top: rising ? 0 : 11,
+      bottom: rising ? 11 : 0,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: at,
+          minWidth: 0,
+          maxHeight: double.infinity,
+          child: SizedBox(width: sheetWidth, child: sheet),
+        ),
+      ),
+    );
     return Stack(
       alignment: at,
       children: [
-        Positioned.fill(
-          top: rising ? 0 : 11,
-          bottom: rising ? 11 : 0,
-          child: ClipRect(
-            child: OverflowBox(
-              alignment: at,
-              minWidth: 0,
-              maxHeight: double.infinity,
-              child: SizedBox(
-                width: sheetWidth,
-                // The sheet slides from behind the slot; it never stretches.
-                child: FractionalTranslation(translation: Offset(0, rising ? hidden : -hidden), child: child),
-              ),
-            ),
-          ),
-        ),
+        if (behind case final behind?) place(behind),
+        // The sheet slides from behind the slot; it never stretches.
+        place(FractionalTranslation(translation: Offset(0, rising ? hidden : -hidden), child: child)),
         Container(
           height: 22,
           width: sheetWidth + 44,
           decoration: BoxDecoration(color: const Color(0xff101418), borderRadius: BorderRadius.circular(11)),
           alignment: Alignment.center,
-          child: Container(height: 4, width: sheetWidth + 12, color: Colors.black),
+          child: SizedBox(
+            height: 4,
+            width: sheetWidth + 12,
+            child: ColoredBox(color: Colors.black, child: light),
+          ),
         ),
       ],
     );

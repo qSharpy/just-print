@@ -13,7 +13,8 @@ import 'app.dart';
 import 'paper.dart';
 import 'theme.dart';
 
-/// The print itself. The sheet comes out of the slot as the job advances. Closes with true to go
+/// The print itself. The sheet stays in the printer until the printer says that it is printing, and
+/// is only all the way out once the printer says so. Closes with true to go
 /// back to the pages and false when finished.
 class PrintingScreen extends StatefulWidget {
   const PrintingScreen({
@@ -37,11 +38,23 @@ class PrintingScreen extends StatefulWidget {
   State<PrintingScreen> createState() => _PrintingScreenState();
 }
 
-class _PrintingScreenState extends State<PrintingScreen> {
+class _PrintingScreenState extends State<PrintingScreen> with SingleTickerProviderStateMixin {
   PrintJob? _job;
   JobProgress _progress = const JobProgress(JobStage.preparing, 0);
   JobResult? _result;
   bool _cancelling = false;
+
+  /// How many sheets are out: 1.4 is the first one, and a good part of the second.
+  late final _out = AnimationController.unbounded(vsync: this);
+  double _goal = 0;
+
+  int get _total => widget.pages.length * widget.settings.copies;
+
+  @override
+  void dispose() {
+    _out.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -60,7 +73,11 @@ class _PrintingScreenState extends State<PrintingScreen> {
       settings: widget.settings,
       title: title,
       tempDir: scope.temp,
-      onProgress: (p) => mounted ? setState(() => _progress = p) : null,
+      onProgress: (p) {
+        if (!mounted) return;
+        setState(() => _progress = p);
+        _move();
+      },
     );
     final result = await job.run();
     final now = DateTime.now();
@@ -82,17 +99,99 @@ class _PrintingScreenState extends State<PrintingScreen> {
     unawaited(scope.printerStatus.refresh());
     if (!mounted) return;
     setState(() => _result = result);
+    _move();
     unawaited(result.outcome == JobOutcome.failed ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact());
   }
 
-  double get _out => switch ((_result?.outcome, _progress.stage)) {
-    (JobOutcome.completed || JobOutcome.accepted, _) => 1,
-    (JobOutcome.failed || JobOutcome.cancelled, _) => 0.12,
-    (_, JobStage.preparing) => 0.05 + 0.25 * (_progress.fraction ?? 0),
-    (_, JobStage.sending) => 0.30 + 0.35 * (_progress.fraction ?? 1),
-    (_, JobStage.printing) => 0.85,
-    (_, JobStage.done) => 1,
-  };
+  /// Sends the sheet to where the real one can be by now, never further.
+  void _move() {
+    final done = _progress.pagesDone.clamp(0, _total).toDouble();
+    final (goal, time, curve) = switch ((_result?.outcome, _progress.stage)) {
+      (JobOutcome.completed, _) => (_total.toDouble(), 1400, Curves.easeOutCubic),
+      // Without word from the printer, the app does not claim that a page is out.
+      (JobOutcome.accepted || JobOutcome.failed || JobOutcome.cancelled, _) => (done, 700, Curves.easeInOutCubic),
+      // Paper is moving, but no printer says how far. Show a sheet on its way and hold it there until
+      // the printer counts it. Nothing here is guessed from time: printers differ too much.
+      (_, JobStage.printing) when done < _total => (done + 0.35, 1200, Curves.easeOutCubic),
+      _ => (done, 700, Curves.easeOutCubic),
+    };
+    if (goal == _goal) return;
+    _goal = goal;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _out.value = goal;
+      return;
+    }
+    // After a long job that was not counted page by page, only the last sheet needs to be seen.
+    if (goal - _out.value > 2) _out.value = goal.ceil() - 1;
+    unawaited(
+      _out
+          .animateTo(
+            goal,
+            duration: Duration(milliseconds: time),
+            curve: curve,
+          )
+          .orCancel
+          .catchError((_) {}),
+    );
+  }
+
+  Widget _sheet(int index) {
+    final (page, edit) = widget.pages[index % widget.pages.length];
+    return PaperView(
+      key: ValueKey(index),
+      page: widget.doc.pages[page],
+      edit: edit,
+      settings: widget.settings,
+      caps: widget.caps,
+      cache: widget.cache,
+      shadow: index > 0, // Sets it apart from the sheet behind it.
+    );
+  }
+
+  Widget _feed(BoxConstraints box) {
+    final (first, edit) = widget.pages.first;
+    final paper = widget.doc.pages[first]
+        .layout(widget.settings.paper, widget.settings.marginsFor(widget.caps), edit)
+        .paper;
+    final width = ((box.maxHeight - 24) * paper.aspectRatio).clamp(120.0, box.maxWidth - 44);
+    final stage = _progress.stage, fraction = _progress.fraction;
+    return AnimatedBuilder(
+      animation: _out,
+      builder: (_, _) {
+        final index = (_out.value.ceil() - 1).clamp(0, _total - 1);
+        return PrinterSlot(
+          out: _out.value - index,
+          rising: true,
+          sheetWidth: width,
+          behind: index > 0
+              ? _sheet(index - 1)
+              : AspectRatio(
+                  aspectRatio: paper.aspectRatio,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Color(0x24ffffff),
+                      border: Border.fromBorderSide(BorderSide(color: Color(0x73ffffff), width: 1.5)),
+                    ),
+                  ),
+                ),
+          light: _result != null
+              ? null
+              : LinearProgressIndicator(
+                  color: Colors.white,
+                  backgroundColor: Colors.transparent,
+                  // Getting the pages there is half preparing and half sending. After that, only the
+                  // printer knows how long it takes.
+                  value: switch (stage) {
+                    JobStage.preparing when fraction != null => fraction / 2,
+                    JobStage.sending when fraction != null => 0.5 + fraction / 2,
+                    _ => null,
+                  },
+                ),
+          child: _sheet(index),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +203,7 @@ class _PrintingScreenState extends State<PrintingScreen> {
       null => switch (_progress.stage) {
         JobStage.preparing => (l.preparingYourPages, null),
         JobStage.sending => (l.sendingToPrinter, _progress.note?.call(l)),
+        JobStage.waiting => (l.waitingForPrinter, _progress.note?.call(l) ?? l.printerHasPages),
         _ => (l.printing, _progress.note?.call(l) ?? l.onPrinter(printer)),
       },
       JobOutcome.completed => (l.printed, l.collectFrom(printer)),
@@ -111,7 +211,6 @@ class _PrintingScreenState extends State<PrintingScreen> {
       JobOutcome.cancelled => (l.cancelled, l.cancelledDetail),
       JobOutcome.failed => (l.itDidNotPrint, result!.message?.call(l)),
     };
-    final (index, edit) = widget.pages.first;
     final bad = result?.outcome == JobOutcome.failed;
     return PopScope(
       canPop: result != null,
@@ -124,37 +223,7 @@ class _PrintingScreenState extends State<PrintingScreen> {
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
               child: Column(
                 children: [
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        final sheet = widget.doc.pages[index]
-                            .layout(widget.settings.paper, widget.settings.marginsFor(widget.caps), edit)
-                            .paper;
-                        final width = (box.maxHeight - 24) * sheet.aspectRatio;
-                        return TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: _out),
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 900),
-                          curve: Curves.easeOutCubic,
-                          builder: (_, v, child) => PrinterSlot(
-                            out: v,
-                            rising: true,
-                            sheetWidth: width.clamp(120, box.maxWidth - 44),
-                            child: child!,
-                          ),
-                          child: PaperView(
-                            page: widget.doc.pages[index],
-                            edit: edit,
-                            settings: widget.settings,
-                            caps: widget.caps,
-                            cache: widget.cache,
-                            shadow: false,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                  Expanded(child: LayoutBuilder(builder: (_, box) => _feed(box))),
                   const SizedBox(height: 20),
                   Semantics(
                     liveRegion: true,
