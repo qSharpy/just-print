@@ -51,6 +51,7 @@ jobs:
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE" ]; then
+            if [ "${{ github.ref_type }}" = tag ]; then echo "::error::A release needs the signing secrets."; exit 1; fi
             echo "::warning::No release key set, signing with a throwaway debug key. Updates will need an uninstall first."
             exit 0
           fi
@@ -61,7 +62,8 @@ jobs:
         run: |
           mv build/app/outputs/flutter-apk/app-release.apk JustPrint.apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" verify --print-certs JustPrint.apk
+          "$BT/apksigner" verify --print-certs JustPrint.apk | tee certs.txt
+          if [ -f android/key.properties ]; then grep -qi "CN=Just Print" certs.txt; fi
           "$BT/aapt2" dump badging JustPrint.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission|native-code"
           ls -l JustPrint.apk
       - uses: actions/upload-artifact@v7
@@ -109,7 +111,7 @@ jobs:
       - name: It prints on the simulated Xerox
         run: |
           tool/android_smoke.sh print
-          JOB=$(find spool -type f -size +10k | head -1)
+          JOB=$(find spool -type f -size +10k -print -quit)
           python3 tool/decode_raster.py "$JOB" spool/page | tee pages.txt
           test "$(wc -l < pages.txt)" = 3
       - if: always()
