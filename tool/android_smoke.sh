@@ -14,7 +14,7 @@ wait_for() {
     sleep 2
   done
   echo "not on screen: $1"; screen | grep -oE '(text|content-desc)="[^"]+"' || true
-  adb logcat -d -t 300 | grep -E "flutter|AndroidRuntime|FATAL" || true
+  adb logcat -d -t 300 | grep -E "flutter|AndroidRuntime|FATAL|JustPrint|SecurityException" || true
   return 1
 }
 tap() { # Taps the middle of the first element with this text
@@ -32,33 +32,37 @@ start)
   wait_for "Choose your printer"
   ;;
 open-pdf)
+  # From the phone's own file manager, which hands over the file the way real apps do.
   adb push test/fixtures/document.pdf /sdcard/Download/document.pdf
-  adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null
-  id=$(adb shell content query --uri content://media/external/file --projection _id --where "\"_display_name='document.pdf'\"" | grep -oE '_id=[0-9]+' | head -1 | cut -d= -f2)
-  adb shell am start -W -a android.intent.action.VIEW -t application/pdf -d "content://media/external/file/$id" \
-    --grant-read-uri-permission -n $APP/.MainActivity
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/document.pdf >/dev/null
+  adb shell am start -W -a android.intent.action.VIEW_DOWNLOADS
+  wait_for "document.pdf"
+  tap "document.pdf"
+  sleep 4
+  if screen | grep -q "Just once"; then tap "Just Print"; sleep 2; tap "Just once" || true; fi
   wait_for "Page 1 of 3"
   adb shell input keyevent KEYCODE_BACK
-  wait_for "Choose your printer"
+  sleep 2
   ;;
 print)
-  # The emulator reaches the computer it runs on at 10.0.2.2.
+  adb shell am start -W -n $APP/.MainActivity
+  wait_for "Choose your printer"
   tap "Choose your printer"
   wait_for "Enter address"
   tap "Enter address"
   sleep 3
+  # The emulator reaches the computer it runs on at 10.0.2.2.
   adb shell input text "10.0.2.2:8631"
   adb shell input keyevent KEYCODE_ENTER
   wait_for "Ready"
-  "$0" open-pdf-only
+  tap '"Files"'
+  wait_for "document.pdf"
+  tap "document.pdf"
+  sleep 2
+  if screen | grep -qE 'text="(Select|Open|SELECT|OPEN)"'; then tap 'text="\(Select\|Open\)"'; fi
   wait_for "Print 3 pages"
   tap "Print 3 pages"
-  wait_for "Printed"
-  ;;
-open-pdf-only)
-  id=$(adb shell content query --uri content://media/external/file --projection _id --where "\"_display_name='document.pdf'\"" | grep -oE '_id=[0-9]+' | head -1 | cut -d= -f2)
-  adb shell am start -W -a android.intent.action.VIEW -t application/pdf -d "content://media/external/file/$id" \
-    --grant-read-uri-permission -n $APP/.MainActivity
+  wait_for "Collect it from"
   ;;
 esac
 if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A25 "FATAL EXCEPTION"; exit 1; fi
