@@ -1,17 +1,86 @@
-# just_print
+<img src="docs/icon.png" width="88" alt="">
 
-A new Flutter project.
+# Just Print
 
-## Getting Started
+Print documents and photos from your phone. No ads, no account, nothing leaves your Wi-Fi.
 
-This project is a starting point for a Flutter application.
+<p>
+<img src="docs/screens/01-home.png" width="19%" alt="Home screen with the chosen printer">
+<img src="docs/screens/02-preview.png" width="19%" alt="Preview of a PDF page on paper">
+<img src="docs/screens/12-place.png" width="19%" alt="Moving a photo on the paper">
+<img src="docs/screens/14-light.png" width="19%" alt="Brightness, contrast and colour">
+<img src="docs/screens/05-printed.png" width="19%" alt="The printed page coming out of the slot">
+</p>
 
-A few resources to get you started if this is your first Flutter project:
+- Finds printers on your Wi-Fi, or takes an address you type
+- Opens PDFs and photos, or receives them from the share menu
+- Shows every page on the paper it will print on
+- Prints only the pages you choose, for example 1-3, 5
+- Moves, sizes and turns the content, and adjusts greyscale, colour, brightness and contrast
+- Keeps a list of your prints on the phone, ready to print again
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Install on Android
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Needs Android 7 or newer.
+
+1. On the phone, open this repository's **Actions** tab, choose the newest **Build** with a green tick, and download **JustPrint-android**. You need to be signed in to GitHub.
+2. Open the downloaded zip and tap **JustPrint.apk**.
+3. Android asks whether your browser or file app may install apps. Allow it, go back and tap **Install**. If Play Protect warns that it does not know the app, choose to install anyway.
+
+Google is adding [developer verification](https://developer.android.com/developer-verification/guides) for apps from outside its store. It started in four countries in September 2026 and is due everywhere in 2027. After that, installing will need extra steps on the phone unless this app is registered.
+
+## Install on iPhone
+
+Apple only runs apps signed with an Apple account, so the file built here is unsigned and has to be signed as you install it. You need a Mac or PC once, and it works with a free Apple account.
+
+1. From **Actions**, download **JustPrint-ios-unsigned** and unzip it to get `JustPrint-unsigned.ipa`. Builds started from a release or by hand contain it.
+2. Install [AltStore Classic](https://altstore.io) on your computer and use it to put AltStore on the iPhone.
+3. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode** and trust your account under **Settings > General > VPN & Device Management**.
+4. Copy the `.ipa` to the iPhone, open it in Files, and share it to AltStore.
+5. At the first search for printers, allow Just Print to find devices on your network.
+
+With a free account the app stops opening after 7 days unless AltStore renews it, and you can have three such apps at a time. A paid Apple Developer account (99 USD a year) removes that and allows TestFlight.
+
+## Printers
+
+| Printer | State |
+|---|---|
+| Xerox WorkCentre 3025BI | Built to what the real printer reports. Not yet printed on. |
+| Epson L18050 | Built to a guess at what it reports. Untested. |
+| Other network printers | Should work if they support AirPrint, Mopria or IPP Everywhere. |
+| Older printers without those | Use **More > Use the phone's print dialog**, with the maker's print plug-in on Android. |
+
+USB printers are not supported.
+
+If a printer is not found, check that the phone is on the same Wi-Fi and not on a guest network, then try **Search deeper** or **Enter address**.
+
+## How it prints
+
+The app draws each page itself, in the exact pixels the printer asks for, and sends it over IPP. Before printing it asks the printer which formats, resolutions, papers and margins it has. In order of preference it sends Apple Raster (`image/urf`), PWG Raster, PDF or JPEG. The preview and the print share one layout, so they match.
+
+    lib/engine   IPP, raster formats, page layout, printer discovery, the print job
+    lib/data     printers, settings and history on the phone
+    lib/ui       the screens
+    tool/        stand-ins for both printers, the icon and test files
+    test/        engine tests and walk-throughs of the whole app
+
+## Develop
+
+    flutter pub get
+    flutter run
+    sudo apt install cups-ipp-utils   # a simulated printer for the tests, on Linux
+    flutter test
+
+`JUST_PRINT_SHOTS=/tmp/shots flutter test test/flow_test.dart` saves a picture of every step.
+
+Pushing to `main` builds the APK. Put `[ios]` in the commit message, push a tag such as `v0.1.0`, or start the workflow by hand to build for iPhone too.
+
+### Signing the Android app
+
+Android only updates an app that is signed with the same key. Add two repository secrets, `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, for a keystore whose key is named `justprint`. Without them each build gets a throwaway key, and installing a newer one means removing the old one first, which also clears the print history.
+
+## Privacy
+
+The app talks only to printers on your network. It has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them.
+
+The typeface is [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License.
