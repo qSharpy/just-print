@@ -12,11 +12,13 @@ import '../engine/job.dart';
 import '../engine/layout.dart';
 import '../engine/media.dart';
 import '../engine/printer.dart';
+import '../l10n/l10n.dart';
 import 'app.dart';
 import 'edit.dart';
 import 'paper.dart';
 import 'printers.dart';
 import 'printing.dart';
+import 'theme.dart';
 
 /// Opens files and shows them on paper.
 Future<void> openForPrinting(
@@ -37,7 +39,7 @@ Future<void> openForPrinting(
     ),
   );
   PrintDocument? doc;
-  String? problem;
+  Message? problem;
   var tries = 0;
   try {
     doc = await PrintDocument.open(
@@ -45,12 +47,12 @@ Future<void> openForPrinting(
       password: () async => navigator.mounted ? askPassword(navigator.context, again: tries++ > 0) : null,
     );
   } catch (e) {
-    problem = e is UnreadableFile ? e.message : 'This file could not be opened.';
+    problem = e is UnreadableFile ? e.message : (l) => l.fileCouldNotOpen;
   }
   if (!navigator.mounted) return doc?.close();
   navigator.pop();
   if (doc == null) {
-    say(navigator.context, problem!);
+    say(navigator.context, problem!(navigator.context.l));
     return;
   }
   await navigator.push(
@@ -65,17 +67,17 @@ Future<String?> askPassword(BuildContext context, {required bool again}) {
   return showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('This PDF is locked'),
+      title: Text(context.l.pdfLocked),
       content: TextField(
         controller: text,
         autofocus: true,
         obscureText: true,
         onSubmitted: (v) => Navigator.pop(context, v),
-        decoration: InputDecoration(labelText: 'Password', errorText: again ? 'That password did not work.' : null),
+        decoration: InputDecoration(labelText: context.l.password, errorText: again ? context.l.wrongPassword : null),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(context, text.text), child: const Text('Open')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
+        TextButton(onPressed: () => Navigator.pop(context, text.text), child: Text(context.l.open)),
       ],
     ),
   );
@@ -187,7 +189,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final caps = scope.printerStatus.caps;
     if (caps == null) {
       unawaited(scope.printerStatus.refresh());
-      say(context, 'The printer is not answering yet. Check that it is on.');
+      say(context, context.l.notAnsweringYet);
       return;
     }
     if (caps.delivery == null) return _system(settings);
@@ -206,7 +208,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
   /// work through their maker's plug-in.
   Future<void> _system(PrintSettings settings) async {
     final temp = AppScope.read(context).temp;
-    say(context, 'Preparing the pages.');
+    final title = doc.title(context.l);
+    say(context, context.l.preparingPages);
     final dir = await temp.createTemp('system');
     try {
       final files = await renderJob(
@@ -219,13 +222,13 @@ class _PreviewScreenState extends State<PreviewScreen> {
       final bytes = await files.single.readAsBytes();
       final paper = settings.paper;
       await Printing.layoutPdf(
-        name: doc.title,
+        name: title,
         format: PdfPageFormat(paper.width * 72 / 2540, paper.height * 72 / 2540),
         dynamicLayout: false,
         onLayout: (_) => bytes,
       );
     } catch (_) {
-      if (mounted) say(context, 'The phone\'s print dialog could not be opened.');
+      if (mounted) say(context, context.l.phoneDialogFailed);
     } finally {
       await dir.delete(recursive: true).catchError((_) => dir);
     }
@@ -259,13 +262,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
       backgroundColor: scheme.surfaceContainerHigh,
       appBar: AppBar(
         backgroundColor: scheme.surfaceContainerHigh,
-        title: Text(doc.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(doc.title(context.l), maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           PopupMenuButton<void>(
-            tooltip: 'More',
-            itemBuilder: (_) => [
-              PopupMenuItem(onTap: () => _system(settings), child: const Text('Use the phone\'s print dialog')),
-            ],
+            tooltip: context.l.more,
+            itemBuilder: (_) => [PopupMenuItem(onTap: () => _system(settings), child: Text(context.l.usePhoneDialog))],
           ),
         ],
       ),
@@ -280,7 +281,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 18),
                 child: Center(
                   child: Semantics(
-                    label: 'Page ${i + 1}, ${_chosen.contains(i) ? 'will print' : 'left out'}',
+                    label: _chosen.contains(i) ? context.l.pageWillPrint(i + 1) : context.l.pageLeftOut(i + 1),
                     child: Stack(
                       children: [
                         AnimatedOpacity(
@@ -302,7 +303,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                             right: 4,
                             top: 4,
                             child: IconButton(
-                              tooltip: _chosen.contains(i) ? 'Leave out page ${i + 1}' : 'Print page ${i + 1}',
+                              tooltip: _chosen.contains(i) ? context.l.leaveOutPage(i + 1) : context.l.printPage(i + 1),
                               onPressed: () => _toggle(i),
                               iconSize: 30,
                               icon: _PageCheck(on: _chosen.contains(i)),
@@ -322,19 +323,22 @@ class _PreviewScreenState extends State<PreviewScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'Page ${_current + 1} of $count',
+                    context.l.pageOf(_current + 1, count),
                     style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant),
                   ),
-                  TextButton(
-                    key: const Key('pages'),
-                    onPressed: _choosePages,
-                    child: Text(
-                      _chosen.length == count
-                          ? 'Printing all'
-                          : _chosen.isEmpty
-                          ? 'None chosen'
-                          : 'Printing ${formatPageRange(_chosen)}',
-                      overflow: TextOverflow.ellipsis,
+                  Flexible(
+                    child: TextButton(
+                      key: const Key('pages'),
+                      onPressed: _choosePages,
+                      child: Text(
+                        _chosen.length == count
+                            ? context.l.printingAll
+                            : _chosen.isEmpty
+                            ? context.l.noneChosen
+                            : context.l.printingRange(formatPageRange(_chosen)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],
@@ -367,7 +371,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                           )
                         else
                           Text(
-                            'Black and white printer',
+                            context.l.blackAndWhitePrinter,
                             style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
                           ),
                       ],
@@ -380,7 +384,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                             key: const Key('paper'),
                             onPressed: () => _paperSheet(settings, caps),
                             icon: const Icon(Icons.insert_drive_file_outlined, size: 20),
-                            label: Text(settings.paper.label, overflow: TextOverflow.ellipsis),
+                            label: Text(settings.paper.name(context.l), overflow: TextOverflow.ellipsis),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -389,7 +393,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                             key: const Key('adjust'),
                             onPressed: () => _adjust(settings, caps),
                             icon: const Icon(Icons.tune, size: 20),
-                            label: const Text('Adjust'),
+                            label: ShrinkLabel(context.l.adjust),
                           ),
                         ),
                       ],
@@ -402,12 +406,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         onPressed: _chosen.isEmpty ? null : () => _print(settings),
                         child: Text(
                           scope.store.printer == null
-                              ? 'Choose a printer'
+                              ? context.l.chooseAPrinter
                               : caps != null && caps.delivery == null
-                              ? 'Print with the phone\'s dialog'
-                              : sheets == 1
-                              ? 'Print'
-                              : 'Print $sheets pages',
+                              ? context.l.printWithPhone
+                              : context.l.printPages(sheets),
                         ),
                       ),
                     ),
@@ -422,9 +424,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         ),
                         child: Text(
                           switch (scope.printerStatus.reach) {
-                            Reach.away => '${scope.store.printer!.shortName} is not answering',
-                            _ when caps?.problem != null => '${scope.store.printer!.shortName}: ${caps!.problem}',
-                            _ => 'on ${scope.store.printer!.shortName}',
+                            Reach.away => context.l.printerNotAnswering(scope.store.printer!.shortName),
+                            _ when caps?.problem != null =>
+                              '${scope.store.printer!.shortName}: ${caps!.problem!(context.l)}',
+                            _ => context.l.onPrinter(scope.store.printer!.shortName),
                           },
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -475,11 +478,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              heading('Paper size'),
+              heading(context.l.paperSize),
               choices(
                 papers,
                 papers.where((p) => p.keyword == s.paper.keyword).firstOrNull,
-                (p) => p.label,
+                (p) => p.name(context.l),
                 (p) => set(s.copyWith(paper: p)),
               ),
               Padding(
@@ -487,7 +490,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
                 child: Text(s.paper.size, style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurfaceVariant)),
               ),
               if (caps != null && caps.mediaTypes.length > 1) ...[
-                heading('Paper type'),
+                heading(context.l.paperType),
                 choices<String?>(
                   [
                     null,
@@ -495,26 +498,26 @@ class _PreviewScreenState extends State<PreviewScreen> {
                       if (m.keyword != 'auto') m.keyword,
                   ],
                   s.mediaType,
-                  (k) => k == null ? 'Printer decides' : MediaType(k).label,
+                  (k) => k == null ? context.l.printerDecides : MediaType(k).label(context.l),
                   (k) => set(s.copyWith(mediaType: () => k)),
                 ),
               ],
               if (caps != null && caps.qualities.length > 1) ...[
-                heading('Quality'),
-                choices(caps.qualities, s.quality, (q) => q.label, (q) => set(s.copyWith(quality: q))),
+                heading(context.l.quality),
+                choices(caps.qualities, s.quality, (q) => q.label(context.l), (q) => set(s.copyWith(quality: q))),
               ],
               if (caps?.borderless ?? false)
                 SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                  title: const Text('Borderless'),
-                  subtitle: const Text('Print to the edge of the paper'),
+                  title: Text(context.l.borderless),
+                  subtitle: Text(context.l.borderlessDetail),
                   value: s.borderless,
                   onChanged: (v) => set(s.copyWith(borderless: v)),
                 ),
               if (caps?.duplex ?? false)
                 SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                  title: const Text('Both sides'),
+                  title: Text(context.l.bothSides),
                   value: s.duplex,
                   onChanged: (v) => set(s.copyWith(duplex: v)),
                 ),
@@ -553,21 +556,20 @@ class _Stepper extends StatelessWidget {
     children: [
       IconButton.filledTonal(
         key: const Key('fewer'),
-        tooltip: 'Fewer copies',
+        tooltip: context.l.fewerCopies,
         onPressed: value > 1 ? () => onChanged(value - 1) : null,
         icon: const Icon(Icons.remove),
       ),
       SizedBox(
         width: 84,
-        child: Text(
-          value == 1 ? '1 copy' : '$value copies',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(context.l.copyCount(value), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       ),
       IconButton.filledTonal(
         key: const Key('more'),
-        tooltip: 'More copies',
+        tooltip: context.l.moreCopies,
         onPressed: value < 99 ? () => onChanged(value + 1) : null,
         icon: const Icon(Icons.add),
       ),
@@ -583,9 +585,9 @@ class _ColorSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SegmentedButton<bool>(
     showSelectedIcon: false,
-    segments: const [
-      ButtonSegment(value: false, label: Text('Colour')),
-      ButtonSegment(value: true, label: Text('Grey')),
+    segments: [
+      ButtonSegment(value: false, label: Text(context.l.colour)),
+      ButtonSegment(value: true, label: Text(context.l.grey)),
     ],
     selected: {grey},
     onSelectionChanged: (s) => onChanged(s.first),
@@ -626,14 +628,14 @@ class _PagesSheetState extends State<_PagesSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Pages to print', style: Theme.of(context).textTheme.titleLarge),
+          Text(context.l.pagesToPrint, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 14),
           Wrap(
             spacing: 8,
             children: [
-              ActionChip(label: const Text('All'), onPressed: () => _use(all)),
-              ActionChip(label: const Text('Odd'), onPressed: () => _use(all.where((i) => i.isEven))),
-              ActionChip(label: const Text('Even'), onPressed: () => _use(all.where((i) => i.isOdd))),
+              ActionChip(label: Text(context.l.all), onPressed: () => _use(all)),
+              ActionChip(label: Text(context.l.odd), onPressed: () => _use(all.where((i) => i.isEven))),
+              ActionChip(label: Text(context.l.even), onPressed: () => _use(all.where((i) => i.isOdd))),
             ],
           ),
           const SizedBox(height: 12),
@@ -643,16 +645,16 @@ class _PagesSheetState extends State<_PagesSheet> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
-              labelText: 'Pages',
-              helperText: 'For example 1-3, 5',
-              errorText: _text.text.isNotEmpty && pages == null ? 'Use page numbers from 1 to ${widget.count}.' : null,
+              labelText: context.l.pages,
+              helperText: context.l.rangeExample,
+              errorText: _text.text.isNotEmpty && pages == null ? context.l.rangeError(widget.count) : null,
             ),
           ),
           const SizedBox(height: 16),
           FilledButton(
             key: const Key('use-pages'),
             onPressed: pages == null ? null : () => Navigator.pop(context, pages),
-            child: Text(pages == null || pages.length == 1 ? 'Use 1 page' : 'Use ${pages.length} pages'),
+            child: Text(context.l.usePages(pages?.length ?? 1)),
           ),
         ],
       ),

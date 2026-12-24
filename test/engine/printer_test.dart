@@ -4,6 +4,8 @@ import 'package:just_print/engine/discovery.dart';
 import 'package:just_print/engine/ipp.dart';
 import 'package:just_print/engine/media.dart';
 import 'package:just_print/engine/printer.dart';
+import 'package:just_print/l10n/app_localizations_en.dart';
+import 'package:just_print/l10n/app_localizations_ro.dart';
 
 void main() {
   test('a printer found by Bonjour gets a usable address', () {
@@ -71,7 +73,9 @@ void main() {
   });
 
   test('printer worries are put in words', () {
-    expect(describeReasons(['media-empty-error']), 'Out of paper');
+    final reason = describeReasons(['media-empty-error'])!;
+    expect(reason(AppLocalizationsEn()), 'Out of paper');
+    expect(reason(AppLocalizationsRo()), 'Nu mai are hârtie');
     expect(describeReasons(['none']), null);
   });
 }

@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import '../l10n/l10n.dart';
 import 'ipp.dart';
 import 'layout.dart';
 import 'media.dart';
@@ -67,30 +68,34 @@ enum Delivery {
 }
 
 enum PrintQuality {
-  draft(3, 'Draft'),
-  normal(4, 'Normal'),
-  best(5, 'Best');
+  draft(3),
+  normal(4),
+  best(5);
 
-  const PrintQuality(this.ipp, this.label);
+  const PrintQuality(this.ipp);
   final int ipp;
-  final String label;
+  String label(AppLocalizations l) => switch (this) {
+    draft => l.qualityDraft,
+    normal => l.qualityNormal,
+    best => l.qualityBest,
+  };
 }
 
 class MediaType {
   const MediaType(this.keyword);
   final String keyword;
-  String get label => switch (keyword) {
-    'auto' => 'Automatic',
-    'stationery' => 'Plain paper',
-    'photographic' => 'Photo paper',
-    'photographic-glossy' => 'Glossy photo paper',
-    'photographic-high-gloss' => 'High gloss photo paper',
-    'photographic-semi-gloss' => 'Semi-gloss photo paper',
-    'photographic-matte' => 'Matte photo paper',
-    'cardstock' => 'Card',
-    'envelope' => 'Envelope',
-    'labels' => 'Labels',
-    'transparency' => 'Transparency',
+  String label(AppLocalizations l) => switch (keyword) {
+    'auto' => l.mediaAuto,
+    'stationery' => l.mediaPlain,
+    'photographic' => l.mediaPhoto,
+    'photographic-glossy' => l.mediaGlossy,
+    'photographic-high-gloss' => l.mediaHighGloss,
+    'photographic-semi-gloss' => l.mediaSemiGloss,
+    'photographic-matte' => l.mediaMatte,
+    'cardstock' => l.mediaCard,
+    'envelope' => l.mediaEnvelope,
+    'labels' => l.mediaLabels,
+    'transparency' => l.mediaTransparency,
     _ => () {
       final s = keyword.replaceAll(RegExp('[-_.]+'), ' ').trim();
       return s.isEmpty ? keyword : s[0].toUpperCase() + s.substring(1);
@@ -159,7 +164,7 @@ class PrinterCaps {
   });
 
   /// What stops or worries the printer, in plain words, or null.
-  String? get problem => describeReasons(reasons) ?? (state == 5 ? 'The printer is stopped' : null);
+  Message? get problem => describeReasons(reasons) ?? (state == 5 ? (l) => l.printerStopped : null);
 
   factory PrinterCaps.fromIpp(IppAttributes a, {(int, int) version = (2, 0)}) {
     final formats = [for (final f in a.texts('document-format-supported')) f.toLowerCase()];
@@ -282,25 +287,25 @@ class PrinterCaps {
 }
 
 /// Turns IPP state reasons into something a person can act on.
-String? describeReasons(List<String> reasons) {
-  const words = {
-    'media-empty': 'Out of paper',
-    'media-needed': 'Out of paper',
-    'media-jam': 'Paper jam',
-    'door-open': 'A door is open',
-    'cover-open': 'The cover is open',
-    'interlock-open': 'The cover is open',
-    'toner-empty': 'Out of toner',
-    'marker-supply-empty': 'Out of ink or toner',
-    'marker-waste-full': 'The waste ink box is full',
-    'input-tray-missing': 'The paper tray is missing',
-    'output-area-full': 'The output tray is full',
-    'paused': 'The printer is paused',
-    'shutdown': 'The printer is off',
-    'offline': 'The printer is offline',
-    'media-low': 'Paper is running low',
-    'toner-low': 'Toner is running low',
-    'marker-supply-low': 'Ink or toner is running low',
+Message? describeReasons(List<String> reasons) {
+  final words = <String, Message>{
+    'media-empty': (l) => l.outOfPaper,
+    'media-needed': (l) => l.outOfPaper,
+    'media-jam': (l) => l.paperJam,
+    'door-open': (l) => l.doorOpen,
+    'cover-open': (l) => l.coverOpen,
+    'interlock-open': (l) => l.coverOpen,
+    'toner-empty': (l) => l.outOfToner,
+    'marker-supply-empty': (l) => l.outOfInk,
+    'marker-waste-full': (l) => l.wasteInkFull,
+    'input-tray-missing': (l) => l.trayMissing,
+    'output-area-full': (l) => l.outputFull,
+    'paused': (l) => l.printerPaused,
+    'shutdown': (l) => l.printerOff,
+    'offline': (l) => l.printerOffline,
+    'media-low': (l) => l.paperLow,
+    'toner-low': (l) => l.tonerLow,
+    'marker-supply-low': (l) => l.inkLow,
   };
   for (final MapEntry(:key, :value) in words.entries) {
     if (reasons.any((r) => r == key || r.startsWith('$key-'))) return value;
@@ -319,11 +324,12 @@ Future<PrinterCaps> fetchCaps(Uri uri) async {
       // Version not supported, or a printer that calls 2.0 a bad request.
       if (!response.ok && version == (2, 0) && (response.status == 0x0503 || response.status == 0x0400)) continue;
       if (!response.ok) {
-        throw IppException('The printer did not describe itself (error 0x${response.status.toRadixString(16)}).');
+        final code = '0x${response.status.toRadixString(16)}';
+        throw IppException((l) => l.errorNotDescribed(code));
       }
       return PrinterCaps.fromIpp(response.group(IppTag.printer), version: version);
     }
-    throw IppException('The printer uses a version of the print protocol this app does not know.');
+    throw IppException((l) => l.errorProtocol);
   } finally {
     client.close();
   }
@@ -334,7 +340,7 @@ Future<(Uri, PrinterCaps)> probeAddress(String address) async {
   final text = address.trim();
   final parsed = text.contains('://') ? Uri.tryParse(text) : Uri.tryParse('ipp://$text');
   if (parsed == null || parsed.host.isEmpty) {
-    throw IppException('That does not look like a printer address. Try something like 192.168.1.50.');
+    throw IppException((l) => l.errorBadAddress);
   }
   final base = Uri(
     scheme: parsed.scheme == 'https' || parsed.scheme == 'ipps' ? 'ipps' : 'ipp',

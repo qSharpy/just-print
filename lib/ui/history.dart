@@ -6,25 +6,25 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../engine/document.dart';
 import '../engine/job.dart';
+import '../l10n/l10n.dart';
 import 'app.dart';
 import 'paper.dart';
 import 'preview.dart';
 
-String describeTime(DateTime t, {DateTime? now}) {
+String describeTime(AppLocalizations l, DateTime t, {DateTime? now}) {
   now ??= DateTime.now();
   final clock = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
   final days = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(t.year, t.month, t.day)).inDays;
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return switch (days) {
-    0 => 'Today $clock',
-    1 => 'Yesterday $clock',
-    _ => '${t.day} ${months[t.month - 1]}${t.year == now.year ? '' : ' ${t.year}'} $clock',
+    0 => l.today(clock),
+    1 => l.yesterday(clock),
+    _ => '${t.year == now.year ? l.dayMonth(t) : l.dayMonthYear(t)} $clock',
   };
 }
 
-String describePrint(HistoryEntry e) {
+String describePrint(AppLocalizations l, HistoryEntry e) {
   final n = e.pages.length, c = e.settings.copies;
-  return [describeTime(e.time), n == 1 ? '1 page' : '$n pages', if (c > 1) '$c copies'].join(', ');
+  return [describeTime(l, e.time), l.pageCount(n), if (c > 1) l.copyCount(c)].join(', ');
 }
 
 class HistoryTile extends StatelessWidget {
@@ -37,7 +37,7 @@ class HistoryTile extends StatelessWidget {
         if (!await File(f.path).exists()) f.name,
     ];
     if (!context.mounted) return;
-    if (missing.isNotEmpty) return say(context, '"${missing.first}" is no longer on this phone.');
+    if (missing.isNotEmpty) return say(context, context.l.noLongerOnPhone(missing.first));
     await openForPrinting(context, entry.files, pages: entry.pages, settings: entry.settings);
   }
 
@@ -76,12 +76,12 @@ class HistoryTile extends StatelessWidget {
         ),
         subtitle: Text(
           bad
-              ? '${describeTime(entry.time)}, ${entry.outcome == JobOutcome.failed ? 'did not print' : 'cancelled'}'
-              : describePrint(entry),
+              ? '${describeTime(context.l, entry.time)}, ${entry.outcome == JobOutcome.failed ? context.l.didNotPrintShort : context.l.cancelledShort}'
+              : describePrint(context.l, entry),
           style: TextStyle(fontSize: 14, color: bad ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant),
         ),
         trailing: IconButton(
-          tooltip: 'Print ${entry.title} again',
+          tooltip: context.l.printAgain(entry.title),
           icon: const Icon(Icons.replay),
           onPressed: () => _again(context),
         ),
@@ -160,11 +160,11 @@ class HistoryScreen extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear all prints?'),
-        content: const Text('This removes the list and the copies kept on this phone. The original files stay.'),
+        title: Text(context.l.clearQuestion),
+        content: Text(context.l.clearDetail),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Clear')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l.keep)),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l.clear)),
         ],
       ),
     );
@@ -176,13 +176,15 @@ class HistoryScreen extends StatelessWidget {
     final history = AppScope.of(context).store.history;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Your prints'),
-        actions: [if (history.isNotEmpty) TextButton(onPressed: () => _clear(context), child: const Text('Clear all'))],
+        title: Text(context.l.yourPrints),
+        actions: [
+          if (history.isNotEmpty) TextButton(onPressed: () => _clear(context), child: Text(context.l.clearAll)),
+        ],
       ),
       body: history.isEmpty
           ? Center(
               child: Text(
-                'Nothing printed yet.',
+                context.l.nothingPrinted,
                 style: TextStyle(fontSize: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             )

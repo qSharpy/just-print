@@ -8,6 +8,7 @@ import '../engine/document.dart';
 import '../engine/job.dart';
 import '../engine/layout.dart';
 import '../engine/printer.dart';
+import '../l10n/l10n.dart';
 import 'app.dart';
 import 'paper.dart';
 import 'theme.dart';
@@ -50,12 +51,14 @@ class _PrintingScreenState extends State<PrintingScreen> {
 
   Future<void> _run() async {
     final scope = AppScope.read(context);
+    final l = context.l;
+    final title = widget.doc.title(l);
     final job = _job = PrintJob(
       printer: widget.printer,
       caps: widget.caps,
       pages: [for (final (i, e) in widget.pages) (page: widget.doc.pages[i], edit: e)],
       settings: widget.settings,
-      title: widget.doc.title,
+      title: title,
       tempDir: scope.temp,
       onProgress: (p) => mounted ? setState(() => _progress = p) : null,
     );
@@ -66,13 +69,13 @@ class _PrintingScreenState extends State<PrintingScreen> {
         HistoryEntry(
           id: '${now.microsecondsSinceEpoch}',
           time: now,
-          title: widget.doc.title,
+          title: title,
           printer: widget.printer.shortName,
           files: widget.doc.files,
           pages: widget.pages,
           settings: widget.settings,
           outcome: result.outcome,
-          message: result.message,
+          message: result.message?.call(l),
         ),
       ),
     );
@@ -94,20 +97,19 @@ class _PrintingScreenState extends State<PrintingScreen> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
+    final l = context.l;
+    final printer = widget.printer.shortName;
     final (title, detail) = switch (result?.outcome) {
-      null when _cancelling => ('Cancelling', null),
+      null when _cancelling => (l.cancelling, null),
       null => switch (_progress.stage) {
-        JobStage.preparing => ('Preparing your pages', null),
-        JobStage.sending => ('Sending to the printer', _progress.note),
-        _ => ('Printing', _progress.note ?? 'on ${widget.printer.shortName}'),
+        JobStage.preparing => (l.preparingYourPages, null),
+        JobStage.sending => (l.sendingToPrinter, _progress.note?.call(l)),
+        _ => (l.printing, _progress.note?.call(l) ?? l.onPrinter(printer)),
       },
-      JobOutcome.completed => ('Printed', 'Collect it from ${widget.printer.shortName}.'),
-      JobOutcome.accepted => (
-        'Sent to the printer',
-        '${widget.printer.shortName} took the pages but did not say when it finished.',
-      ),
-      JobOutcome.cancelled => ('Cancelled', 'A page that had already started may still come out.'),
-      JobOutcome.failed => ('It did not print', result!.message),
+      JobOutcome.completed => (l.printed, l.collectFrom(printer)),
+      JobOutcome.accepted => (l.sentToPrinter, l.sentDetail(printer)),
+      JobOutcome.cancelled => (l.cancelled, l.cancelledDetail),
+      JobOutcome.failed => (l.itDidNotPrint, result!.message?.call(l)),
     };
     final (index, edit) = widget.pages.first;
     final bad = result?.outcome == JobOutcome.failed;
@@ -192,7 +194,7 @@ class _PrintingScreenState extends State<PrintingScreen> {
                               setState(() => _cancelling = true);
                               _job?.cancel();
                             },
-                      child: const Text('Cancel'),
+                      child: Text(l.cancel),
                     )
                   else
                     FilledButton(
@@ -203,7 +205,7 @@ class _PrintingScreenState extends State<PrintingScreen> {
                         minimumSize: const Size.fromHeight(54),
                       ),
                       onPressed: () => Navigator.pop(context, bad || result.outcome == JobOutcome.cancelled),
-                      child: Text(bad || result.outcome == JobOutcome.cancelled ? 'Back to the pages' : 'Done'),
+                      child: Text(bad || result.outcome == JobOutcome.cancelled ? l.backToPages : l.done),
                     ),
                 ],
               ),

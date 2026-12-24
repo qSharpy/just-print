@@ -39,6 +39,11 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ro</string>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Just Print</string>
 	<key>CFBundleExecutable</key>

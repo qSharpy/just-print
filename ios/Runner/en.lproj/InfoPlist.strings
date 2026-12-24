@@ -1,0 +1,3 @@
+"NSLocalNetworkUsageDescription" = "Just Print looks for printers on your Wi-Fi and sends your pages to them.";
+"NSPhotoLibraryUsageDescription" = "Just Print opens the photos you choose to print.";
+"NSCameraUsageDescription" = "Just Print does not use the camera unless you choose to take a photo to print.";

@@ -90,6 +90,9 @@ class Store extends ChangeNotifier {
   PrintSettings settings = const PrintSettings();
   List<HistoryEntry> history = [];
 
+  /// A language chosen in the app, such as "ro", or null to follow the phone.
+  String? language;
+
   File get _file => File(p.join(root.path, 'just_print.json'));
   String get _prints => p.join(root.path, 'prints');
 
@@ -100,6 +103,7 @@ class Store extends ChangeNotifier {
       final j = jsonDecode(await s._file.readAsString()) as Map<String, Object?>;
       s.printers = (j['printers'] as List? ?? []).map(PrinterRef.fromJson).nonNulls.toList();
       s.printer = s.printers.where((e) => e.id == j['printer']).firstOrNull;
+      if (j['language'] case final String code) s.language = code;
       if (j['settings'] case final Map<String, Object?> m) s.settings = PrintSettings.fromJson(m);
       for (final e in j['history'] as List? ?? []) {
         try {
@@ -129,6 +133,7 @@ class Store extends ChangeNotifier {
             'printers': [for (final e in printers) e.toJson()],
             'printer': printer?.id,
             'settings': settings.toJson(),
+            'language': language,
             'history': [for (final e in history) e.toJson()],
           }),
           flush: true,
@@ -148,6 +153,11 @@ class Store extends ChangeNotifier {
   Future<void> forgetPrinter(PrinterRef ref) {
     printers = [...printers.where((e) => e.id != ref.id)];
     if (printer?.id == ref.id) printer = printers.firstOrNull;
+    return _save();
+  }
+
+  Future<void> chooseLanguage(String? code) {
+    language = code;
     return _save();
   }
 

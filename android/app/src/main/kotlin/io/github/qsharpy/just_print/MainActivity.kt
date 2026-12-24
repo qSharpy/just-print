@@ -76,13 +76,13 @@ class MainActivity : FlutterActivity() {
         else -> emptyList()
     }
 
-    private fun copy(uri: Uri): Map<String, String>? = try {
+    private fun copy(uri: Uri): Map<String, String?>? = try {
         // Only content from other apps: a file:// link could point at this app's own private files.
         require(uri.scheme == "content")
         val mime = contentResolver.getType(uri) ?: ""
-        var name = "Shared file"
+        var name: String? = null // Dart has a name for this in the right language.
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) name = it.getString(0) ?: name
+            if (it.moveToFirst()) name = it.getString(0)
         }
         val dir = File(cacheDir, "incoming").apply { mkdirs() }
         val target = File.createTempFile("shared", null, dir) // The prefix needs three letters or more.

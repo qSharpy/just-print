@@ -10,6 +10,7 @@ import 'package:just_print/engine/job.dart';
 import 'package:just_print/engine/layout.dart';
 import 'package:just_print/engine/media.dart';
 import 'package:just_print/engine/printer.dart';
+import 'package:just_print/l10n/app_localizations_en.dart';
 import 'package:pdfrx/pdfrx.dart' show pdfrxInitialize;
 
 import '../simulator.dart';
@@ -102,7 +103,7 @@ void main() {
       expect(caps.duplex, false);
       expect(caps.maxCopies, 1);
       expect(caps.papers.map((p) => p.label), containsAll(['A4', 'A5', 'Letter', 'Legal']));
-      expect(result.outcome, JobOutcome.completed, reason: result.message);
+      expect(result.outcome, JobOutcome.completed, reason: result.message?.call(AppLocalizationsEn()));
       expect(progress.last.stage, JobStage.done);
       final pages = decode(spooled(), 'xerox');
       expect(pages.length, 4); // two pages, twice
@@ -129,7 +130,7 @@ void main() {
         'photo.jpg',
         PrintSettings(paper: big, borderless: true, mediaType: 'photographic-glossy'),
       );
-      expect(result.outcome, JobOutcome.completed, reason: result.message);
+      expect(result.outcome, JobOutcome.completed, reason: result.message?.call(AppLocalizationsEn()));
       final page = decode(spooled(), 'epson').single;
       expect((page['width'], page['height'], page['bpp'], page['dpi']), (4680, 6840, 24, 360));
       // Landscape photo on an upright sheet: its top left corner is at the sheet's top right.
@@ -196,7 +197,7 @@ void main() {
         tempDir: dir,
       ).run();
       expect(result.outcome, JobOutcome.failed);
-      expect(result.message, contains('same Wi-Fi'));
+      expect(result.message!(AppLocalizationsEn()), contains('same Wi-Fi'));
       await doc.close();
     });
   }, skip: missing);

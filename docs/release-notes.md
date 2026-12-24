@@ -2,8 +2,7 @@ See the [install instructions](https://github.com/qSharpy/just-print#install-on-
 
 New in this version:
 
-- The home screen stops saying "Printing" soon after the printer has finished.
-- Printer names no longer end in a hardware address.
+- The app is now also in Romanian. It follows the phone's language, or tap the globe on the home screen to choose.
 
 What has been tried:
 

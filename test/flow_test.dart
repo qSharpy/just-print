@@ -77,6 +77,7 @@ void main() {
     Size size = const Size(390, 844),
     bool dark = false,
     double text = 1,
+    Locale language = const Locale('en'),
   }) async {
     t.view
       ..physicalSize = size * 2
@@ -84,6 +85,7 @@ void main() {
       ..padding = const FakeViewPadding(top: 88, bottom: 40);
     t.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
     t.platformDispatcher.textScaleFactorTestValue = text;
+    t.platformDispatcher.localesTestValue = [language];
     addTearDown(t.view.reset);
     addTearDown(t.platformDispatcher.clearAllTestValues);
     late Store store;
@@ -243,4 +245,127 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await settle(t, 1200);
   });
+
+  testWidgets('follows the phone into Romanian, and can be told otherwise', (t) async {
+    final store = await start(t, language: const Locale('ro', 'RO'));
+    expect(find.text('Alege imprimanta'), findsOneWidget);
+    Future<void> pick(String key) async {
+      await t.tap(find.byKey(const Key('language')));
+      await settle(t);
+      await t.tap(find.byKey(Key(key)));
+      await settle(t);
+    }
+
+    await pick('language-en');
+    expect(find.text('Choose your printer'), findsOneWidget);
+    final again = await t.runAsync(() => Store.load(Directory('${dir.path}/data')));
+    expect(again!.language, 'en');
+    await pick('language-phone');
+    expect(store.language, null);
+    expect(find.text('Alege imprimanta'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await settle(t, 1200);
+  });
+
+  testWidgets('a language the app does not have falls back to English', (t) async {
+    await start(t, language: const Locale('fi', 'FI'));
+    expect(find.text('Choose your printer'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await settle(t, 1200);
+  });
+
+  // Romanian words are longer, so every screen is opened on a small phone with large text too.
+  for (final (name, size, text) in [('ro', const Size(390, 844), 1.0), ('ro-small', const Size(320, 640), 1.3)]) {
+    testWidgets('prints in Romanian, $name', (t) async {
+      final store = await start(
+        t,
+        conf: 'epson_l18050.conf',
+        size: size,
+        text: text,
+        language: const Locale('ro', 'RO'),
+      );
+      expect(find.text('Pregătită'), findsOneWidget);
+      await shot(t, '$name-01-home');
+      await t.tap(find.byKey(const Key('language')));
+      await settle(t);
+      await shot(t, '$name-02-language');
+      await t.tapAt(const Offset(150, 30));
+      await settle(t);
+      await t.tap(find.byKey(const Key('printer')));
+      await settle(t);
+      await shot(t, '$name-03-printers');
+      await t.tap(find.byKey(const Key('address')));
+      await settle(t);
+      await shot(t, '$name-04-address');
+      await t.tap(find.text('Anulează'));
+      await settle(t);
+      await t.tapAt(const Offset(150, 30));
+      await settle(t);
+
+      await open(t, ['document.pdf', 'photo.jpg']);
+      expect(find.text('document.pdf și încă 1'), findsOneWidget);
+      expect(find.text('Pagina 1 din 4'), findsOneWidget);
+      await shot(t, '$name-05-preview');
+      await t.tap(find.byKey(const Key('pages')));
+      await settle(t);
+      await t.enterText(find.byKey(const Key('range')), '9');
+      await settle(t);
+      expect(find.text('Folosește numere de pagină de la 1 la 4.'), findsOneWidget);
+      await t.enterText(find.byKey(const Key('range')), '1, 3');
+      await settle(t);
+      await shot(t, '$name-06-pages');
+      await t.tap(find.byKey(const Key('use-pages')));
+      await settle(t);
+      await t.tap(find.byKey(const Key('paper')));
+      await settle(t);
+      await shot(t, '$name-07-paper');
+      await t.tapAt(const Offset(150, 30));
+      await settle(t);
+      await t.tap(find.byKey(const Key('adjust')));
+      await settle(t, 800);
+      await shot(t, '$name-08-place');
+      await t.tap(find.text('Aspect'));
+      await settle(t, 900);
+      await shot(t, '$name-09-look');
+      await t.tap(find.text('Lumină'));
+      await settle(t);
+      await shot(t, '$name-10-light');
+      await t.tap(find.byKey(const Key('done')));
+      await settle(t, 800);
+
+      // Romanian says "20 de pagini", but "4 pagini".
+      await t.tap(find.byKey(const Key('more')));
+      await settle(t);
+      expect(find.text('Printează 4 pagini'), findsOneWidget);
+      for (var i = 0; i < 8; i++) {
+        await t.tap(find.byKey(const Key('more')));
+        await t.pump();
+      }
+      await settle(t);
+      expect(find.text('Printează 20 de pagini'), findsOneWidget);
+      await shot(t, '$name-11-copies');
+      for (var i = 0; i < 9; i++) {
+        await t.tap(find.byKey(const Key('fewer')));
+        await t.pump();
+      }
+      await settle(t);
+      await t.tap(find.byKey(const Key('print')));
+      await until(t, () => find.byKey(const Key('finish')).evaluate().isNotEmpty);
+      await settle(t, 1200);
+      expect(find.text('S-a printat'), findsOneWidget);
+      await shot(t, '$name-12-printed');
+      await t.tap(find.byKey(const Key('finish')));
+      await until(t, () => store.history.isNotEmpty && find.byType(PreviewScreen).evaluate().isEmpty);
+      await settle(t, 1200);
+      expect(find.textContaining('Azi'), findsWidgets);
+      await shot(t, '$name-13-home-after');
+      await t.tap(find.text('Vezi tot'));
+      await settle(t, 800);
+      await t.tap(find.text('Șterge tot'));
+      await settle(t);
+      await shot(t, '$name-14-clear');
+      await t.pumpWidget(const SizedBox());
+      await settle(t, 1200);
+    }, skip: missing);
+  }
 }

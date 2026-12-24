@@ -13,6 +13,7 @@ import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdfrx/pdfrx.dart' hide PdfDocument;
 
+import '../l10n/l10n.dart';
 import 'document.dart';
 import 'ipp.dart';
 import 'layout.dart';
@@ -99,13 +100,13 @@ class JobProgress {
   const JobProgress(this.stage, this.fraction, {this.note});
   final JobStage stage;
   final double? fraction;
-  final String? note;
+  final Message? note;
 }
 
 class JobResult {
   const JobResult(this.outcome, {this.message});
   final JobOutcome outcome;
-  final String? message;
+  final Message? message;
 }
 
 class _Cancelled implements Exception {}
@@ -143,13 +144,13 @@ class PrintJob {
     if (_cancelled) throw _Cancelled();
   }
 
-  void _report(JobStage stage, double? fraction, {String? note}) =>
+  void _report(JobStage stage, double? fraction, {Message? note}) =>
       onProgress?.call(JobProgress(stage, fraction, note: note));
 
   Future<JobResult> run() async {
     final delivery = caps.delivery;
     if (delivery == null) {
-      return const JobResult(JobOutcome.failed, message: 'This printer does not take pages directly from the app.');
+      return JobResult(JobOutcome.failed, message: (l) => l.errorNoDirectPrinting);
     }
     final dir = await tempDir.createTemp('job');
     final client = IppClient(printer.uri);
@@ -184,18 +185,13 @@ class PrintJob {
     } on UnreadableFile catch (e) {
       return JobResult(JobOutcome.failed, message: e.message);
     } on FileSystemException {
-      return const JobResult(JobOutcome.failed, message: 'The phone could not store the pages. Is it out of space?');
+      return JobResult(JobOutcome.failed, message: (l) => l.errorStorage);
     } catch (e) {
       if (_cancelled) return const JobResult(JobOutcome.cancelled);
       if (e is SocketException || e is HttpException || e is TimeoutException || e is HandshakeException) {
-        return const JobResult(
-          JobOutcome.failed,
-          message:
-              'The connection to the printer was lost. Check that it is on and on the same Wi-Fi. '
-              'Look at the printer before trying again, as some pages may already have come out.',
-        );
+        return JobResult(JobOutcome.failed, message: (l) => l.errorConnectionLost);
       }
-      return JobResult(JobOutcome.failed, message: 'Something went wrong while printing. ($e)');
+      return JobResult(JobOutcome.failed, message: (l) => l.errorUnknown('$e'));
     } finally {
       _sending = null;
       client.close();
@@ -269,25 +265,23 @@ class PrintJob {
       );
       if (response.ok) {
         final id = response.group(IppTag.job).number('job-id');
-        if (id == null) throw IppException('The printer took the pages but did not confirm the job.');
+        if (id == null) throw IppException((l) => l.errorNotConfirmed);
         return id;
       }
       switch (response.status) {
         case 0x0400 || 0x040b || 0x040e when full:
           full = false; // It refused an option, so nothing printed: ask again with the basics.
         case 0x0506 || 0x0507 when attempt < 24:
-          _report(JobStage.sending, null, note: 'The printer is busy. Waiting for it.');
+          _report(JobStage.sending, null, note: (l) => l.printerBusy);
           await Future<void>.delayed(const Duration(seconds: 5));
         case 0x040a:
-          throw IppException('The printer refused this kind of page (${delivery.mime}).');
+          throw IppException((l) => l.errorFormatRefused(delivery.mime));
         case 0x0401 || 0x0402 || 0x0403:
-          throw IppException('The printer does not allow printing without signing in.');
+          throw IppException((l) => l.errorSignIn);
         default:
           final why = response.statusMessage;
-          throw IppException(
-            'The printer refused the job (0x${response.status.toRadixString(16).padLeft(4, '0')}'
-            '${why == null || why.isEmpty ? '' : ', $why'}).',
-          );
+          final code = '0x${response.status.toRadixString(16).padLeft(4, '0')}';
+          throw IppException((l) => l.errorJobRefused(why == null || why.isEmpty ? code : '$code, $why'));
       }
     }
   }
@@ -323,14 +317,13 @@ class PrintJob {
             case 7:
               return cancelSent
                   ? const JobResult(JobOutcome.cancelled)
-                  : const JobResult(JobOutcome.failed, message: 'The job was cancelled at the printer.');
+                  : JobResult(JobOutcome.failed, message: (l) => l.errorCancelledAtPrinter);
             case 8:
               final format = reasons.any((r) => r.startsWith('document-format') || r == 'document-unprintable-error');
+              final why = describeReasons(reasons);
               return JobResult(
                 JobOutcome.failed,
-                message: format
-                    ? 'The printer could not read the pages the app sent.'
-                    : 'The printer stopped the job. ${describeReasons(reasons) ?? ''}'.trim(),
+                message: (l) => format ? l.errorPagesNotRead : [l.errorStopped, if (why != null) why(l)].join(' '),
               );
           }
           final done = job.number('job-impressions-completed');
@@ -342,7 +335,7 @@ class PrintJob {
             null,
             note:
                 describeReasons(now.texts('printer-state-reasons')) ??
-                (done != null && done > 0 ? '$done of ${pages.length * settings.copies} printed' : null),
+                (done != null && done > 0 ? (l) => l.donePrinting(done, pages.length * settings.copies) : null),
           );
         }
       } catch (_) {
@@ -490,7 +483,7 @@ Future<_Block?> _renderPdf(PdfPage page, DevicePlacement place, int y0, int rows
     backgroundColor: 0xffffffff,
     rotationOverride: PdfPageRotation.values[(page.rotation.index + place.turns) % 4],
   );
-  if (image == null) throw UnreadableFile('A page could not be prepared for printing.');
+  if (image == null) throw UnreadableFile((l) => l.errorPageNotPrepared);
   try {
     return (
       bgra: TransferableTypedData.fromList([image.pixels]),
