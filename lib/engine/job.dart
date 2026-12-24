@@ -84,7 +84,15 @@ class PrintSettings {
 /// A page to print and how it was adjusted.
 typedef PageJob = ({DocPage page, PageEdit edit});
 
-enum JobStage { preparing, sending, printing, done }
+enum JobStage {
+  preparing,
+  sending,
+
+  /// The printer has the pages, but nothing says yet that paper is moving.
+  waiting,
+  printing,
+  done,
+}
 
 enum JobOutcome {
   /// The printer reported that it finished.
@@ -97,10 +105,13 @@ enum JobOutcome {
 }
 
 class JobProgress {
-  const JobProgress(this.stage, this.fraction, {this.note});
+  const JobProgress(this.stage, this.fraction, {this.note, this.pagesDone = 0});
   final JobStage stage;
   final double? fraction;
   final Message? note;
+
+  /// Pages that the printer says have come out, copies included.
+  final int pagesDone;
 }
 
 class JobResult {
@@ -144,8 +155,10 @@ class PrintJob {
     if (_cancelled) throw _Cancelled();
   }
 
+  int _pagesDone = 0;
+
   void _report(JobStage stage, double? fraction, {Message? note}) =>
-      onProgress?.call(JobProgress(stage, fraction, note: note));
+      onProgress?.call(JobProgress(stage, fraction, note: note, pagesDone: _pagesDone));
 
   Future<JobResult> run() async {
     final delivery = caps.delivery;
@@ -167,14 +180,16 @@ class PrintJob {
         onProgress: (v) => _report(JobStage.preparing, v),
         check: _check,
       );
+      final total = pages.length * settings.copies;
       JobResult? last;
       for (final (i, f) in files.indexed) {
         _check();
         final sent = await _send(client, delivery, f, repeat, (v) => _report(JobStage.sending, (i + v) / files.length));
         _jobId = sent;
-        last = await _follow(client, sent);
+        last = await _follow(client, sent, pagesBefore: total * i ~/ files.length);
         if (last.outcome == JobOutcome.failed || last.outcome == JobOutcome.cancelled) return last;
         _jobId = null;
+        if (last.outcome == JobOutcome.completed) _pagesDone = total * (i + 1) ~/ files.length;
       }
       _report(JobStage.done, 1);
       return last!;
@@ -286,8 +301,10 @@ class PrintJob {
     }
   }
 
-  Future<JobResult> _follow(IppClient client, int id) async {
-    _report(JobStage.printing, null);
+  Future<JobResult> _follow(IppClient client, int id, {required int pagesBefore}) async {
+    final total = pages.length * settings.copies;
+    _pagesDone = pagesBefore;
+    _report(JobStage.waiting, null);
     var misses = 0;
     var cancelSent = false;
     final started = DateTime.now();
@@ -326,16 +343,19 @@ class PrintJob {
                 message: (l) => format ? l.errorPagesNotRead : [l.errorStopped, if (why != null) why(l)].join(' '),
               );
           }
-          final done = job.number('job-impressions-completed');
+          _pagesDone = math.max(
+            _pagesDone,
+            math.min(pagesBefore + (job.number('job-impressions-completed') ?? 0), total),
+          );
           final printerNow = IppRequest(IppOp.getPrinterAttributes, printer.uri, version: caps.version)
             ..strings(IppTag.keyword, 'requested-attributes', const ['printer-state', 'printer-state-reasons']);
           final now = (await client.send(printerNow.finish())).group(IppTag.printer);
           _report(
-            JobStage.printing,
+            paperIsMoving(reasons, pagesDone: _pagesDone - pagesBefore) ? JobStage.printing : JobStage.waiting,
             null,
             note:
                 describeReasons(now.texts('printer-state-reasons')) ??
-                (done != null && done > 0 ? (l) => l.donePrinting(done, pages.length * settings.copies) : null),
+                (_pagesDone > 0 && total > 1 ? (l) => l.donePrinting(_pagesDone, total) : null),
           );
         }
       } catch (_) {
@@ -350,6 +370,11 @@ class PrintJob {
     }
   }
 }
+
+/// Whether the printer itself says that it is putting pages on paper. A job in progress is not enough:
+/// printers call it that from the moment the data arrives, also while they warm up.
+bool paperIsMoving(List<String> jobReasons, {required int pagesDone}) =>
+    pagesDone > 0 || jobReasons.contains('job-printing');
 
 (Sides, String) sidesFor(PrintSettings settings, PrinterCaps caps, List<PageJob> pages) {
   if (!settings.duplex || !caps.duplex || pages.length * settings.copies < 2) return (Sides.one, 'one-sided');

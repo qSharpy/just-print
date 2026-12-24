@@ -395,6 +395,8 @@
   "cancelling": "Cancelling",
   "preparingYourPages": "Preparing your pages",
   "sendingToPrinter": "Sending to the printer",
+  "waitingForPrinter": "Waiting for the printer",
+  "printerHasPages": "It has your pages. The sheet comes out here when the printer says so.",
   "printed": "Printed",
   "collectFrom": "Collect it from {printer}.",
   "@collectFrom": {

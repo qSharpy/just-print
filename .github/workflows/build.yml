@@ -203,7 +203,10 @@ jobs:
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --title "Just Print $GITHUB_REF_NAME" --notes-file docs/release-notes.md --prerelease ||
             gh release view "$GITHUB_REF_NAME"
-          gh release upload "$GITHUB_REF_NAME" JustPrint.apk --clobber
+          cp JustPrint.apk "JustPrint-${GITHUB_REF_NAME#v}.apk"
+          gh release upload "$GITHUB_REF_NAME" "JustPrint-${GITHUB_REF_NAME#v}.apk" --clobber
+          # Version 0.2.0 only knows the old name. It updates to 0.2.1 first, and from there to anything newer.
+          if [ "$GITHUB_REF_NAME" = v0.2.1 ]; then gh release upload "$GITHUB_REF_NAME" JustPrint.apk --clobber; fi
         env:
           GH_TOKEN: ${{ github.token }}
 

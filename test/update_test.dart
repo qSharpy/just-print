@@ -27,7 +27,13 @@ void main() {
   var asked = 0;
   var offline = 0;
 
-  Map<String, Object?> release(String tag, {bool draft = false, bool apkReady = true, String? digest}) => {
+  Map<String, Object?> release(
+    String tag, {
+    bool draft = false,
+    bool apkReady = true,
+    String? digest,
+    String name = 'JustPrint.apk',
+  }) => {
     'tag_name': tag,
     'draft': draft,
     'prerelease': true,
@@ -35,7 +41,7 @@ void main() {
       {'name': 'JustPrint-unsigned.ipa', 'state': 'uploaded', 'size': 5, 'browser_download_url': '$base/ipa'},
       if (apkReady)
         {
-          'name': 'JustPrint.apk',
+          'name': name,
           'state': 'uploaded',
           'size': apk.length,
           'digest': 'sha256:${digest ?? sha256.convert(apk)}',
@@ -99,6 +105,8 @@ void main() {
     expect(newestRelease([release('v0.4.0', apkReady: false), release('v0.3.0')], mine)!.name, '0.3.0');
     expect(newestRelease([release('v0.4.0', draft: true)], mine), null);
     expect(newestRelease([release('v0.4.0', digest: 'odd')], mine), null);
+    expect(newestRelease([release('v0.4.0', name: 'JustPrint-0.4.0.apk')], mine)!.name, '0.4.0');
+    expect(newestRelease([release('v0.4.0', name: 'JustPrint-0.3.0.apk')], mine), null);
   });
 
   test('downloads once, checks the file and tidies up after itself', () async {
