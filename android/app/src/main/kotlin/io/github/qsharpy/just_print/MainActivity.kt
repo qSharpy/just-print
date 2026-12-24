@@ -85,7 +85,7 @@ class MainActivity : FlutterActivity() {
             if (it.moveToFirst()) name = it.getString(0) ?: name
         }
         val dir = File(cacheDir, "incoming").apply { mkdirs() }
-        val target = File.createTempFile("in", null, dir)
+        val target = File.createTempFile("shared", null, dir) // The prefix needs three letters or more.
         contentResolver.openInputStream(uri)!!.use { src -> target.outputStream().use { src.copyTo(it) } }
         mapOf("path" to target.path, "name" to name, "mime" to mime)
     } catch (e: Exception) {
