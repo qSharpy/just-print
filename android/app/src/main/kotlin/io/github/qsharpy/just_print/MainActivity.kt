@@ -1,0 +1,93 @@
+package io.github.qsharpy.just_print
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.OpenableColumns
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.Executors
+
+/** Receives files shared to or opened with the app and hands Dart readable local copies. */
+class MainActivity : FlutterActivity() {
+    private var channel: MethodChannel? = null
+    private var pending: Intent? = null
+    private var dartReady = false
+    private val io = Executors.newSingleThreadExecutor()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // After a rotation or process restore the old share intent is delivered again; skip it.
+        if (savedInstanceState == null) pending = intent
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "just_print/incoming").also {
+            it.setMethodCallHandler { call, result ->
+                if (call.method == "ready") {
+                    dartReady = true
+                    result.success(null)
+                    pending?.let(::deliver)
+                    pending = null
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (dartReady) deliver(intent) else pending = intent
+    }
+
+    override fun onDestroy() {
+        io.shutdown()
+        super.onDestroy()
+    }
+
+    private fun deliver(intent: Intent) {
+        val uris = urisOf(intent)
+        if (uris.isEmpty()) return
+        io.execute {
+            val files = uris.mapNotNull(::copy)
+            runOnUiThread {
+                channel?.invokeMethod(if (files.isEmpty()) "failed" else "files", files)
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun urisOf(intent: Intent): List<Uri> = when (intent.action) {
+        Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+        Intent.ACTION_SEND -> listOfNotNull(
+            if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            else intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        )
+        Intent.ACTION_SEND_MULTIPLE -> (
+            if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            else intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+        ) ?: emptyList()
+        else -> emptyList()
+    }
+
+    private fun copy(uri: Uri): Map<String, String>? = try {
+        // Only content from other apps: a file:// link could point at this app's own private files.
+        require(uri.scheme == "content")
+        val mime = contentResolver.getType(uri) ?: ""
+        var name = "Shared file"
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) name = it.getString(0) ?: name
+        }
+        val dir = File(cacheDir, "incoming").apply { mkdirs() }
+        val target = File.createTempFile("in", null, dir)
+        contentResolver.openInputStream(uri)!!.use { src -> target.outputStream().use { src.copyTo(it) } }
+        mapOf("path" to target.path, "name" to name, "mime" to mime)
+    } catch (e: Exception) {
+        null
+    }
+}
