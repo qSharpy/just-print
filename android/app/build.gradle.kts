@@ -58,6 +58,10 @@ kotlin {
     }
 }
 
+dependencies {
+    implementation("androidx.core:core:1.18.0") // FileProvider
+}
+
 flutter {
     source = "../.."
 }

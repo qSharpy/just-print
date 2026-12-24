@@ -16,6 +16,7 @@ import 'paper.dart';
 import 'preview.dart';
 import 'printers.dart';
 import 'theme.dart';
+import 'update.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -72,17 +73,25 @@ class HomeScreen extends StatelessWidget {
                         Row(
                           children: [
                             const Expanded(
-                              child: Text(
-                                'Just Print',
-                                style: TextStyle(
-                                  fontSize: 34,
-                                  height: 1.1,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -1.2,
-                                  color: Inks.black,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown, // Makes room for the update button on small phones.
+                                  child: Text(
+                                    'Just Print',
+                                    style: TextStyle(
+                                      fontSize: 34,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -1.2,
+                                      color: Inks.black,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            const UpdateButton(),
                             IconButton(
                               key: const Key('language'),
                               tooltip: context.l.language,

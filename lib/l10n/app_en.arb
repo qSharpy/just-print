@@ -8,6 +8,43 @@
   "done": "Done",
   "language": "Language",
   "phoneLanguage": "Same as the phone",
+  "update": "Update",
+  "@update": {
+    "description": "Button: get the new version of the app."
+  },
+  "updateTitle": "Just Print {version} is out",
+  "@updateTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDetail": "You have {version}. The new one is a {size} MB download, and Android asks you before it installs.",
+  "@updateDetail": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "updateDownloading": "Downloading, {percent}%",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateReady": "Ready to install. If Android asks, allow Just Print to install apps. Your printers and prints stay.",
+  "updateNotDownloaded": "The update could not be downloaded. Check the internet connection and the free space on the phone.",
+  "updateNotOpened": "Android's installer could not be opened.",
+  "install": "Install",
+  "later": "Later",
+  "tryAgain": "Try again",
   "photos": "Photos",
   "files": "Files",
   "photosNotOpened": "The photos could not be opened.",

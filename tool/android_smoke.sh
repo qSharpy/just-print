@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the release APK on a running emulator and checks that it really works there.
-# Usage: android_smoke.sh start|open-pdf|print|romanian   (run from the repository's folder)
+# Usage: android_smoke.sh update|start|open-pdf|print|romanian   (run from the repository's folder)
 set -euo pipefail
 APP=io.github.qsharpy.just_print
 
@@ -14,7 +14,7 @@ wait_for() {
     sleep 2
   done
   echo "not on screen: $1"; screen | grep -oE '(text|content-desc)="[^"]+"' || true
-  adb logcat -d -t 300 | grep -E "flutter|AndroidRuntime|FATAL|JustPrint|SecurityException" || true
+  adb logcat -d | grep -E "flutter|FATAL|JustPrint|SecurityException" | tail -40 || true
   return 1
 }
 tap() { # Taps the middle of the first element with this text
@@ -25,6 +25,49 @@ tap() { # Taps the middle of the first element with this text
 }
 
 case $1 in
+update)
+  # OldJustPrint.apk calls itself 0.0.1, so it finds the newest real release on GitHub and installs it.
+  adb install -r OldJustPrint.apk
+  adb shell dumpsys package $APP | grep -m1 versionName
+  adb logcat -c
+  adb shell am start -W -n $APP/.MainActivity
+  wait_for "Choose your printer"
+  wait_for 'content-desc="Update"'
+  tap 'content-desc="Update"'
+  wait_for "is out"
+  wait_for "Later"
+  # The sheet covers the first Update button, so the last one is the one to tap.
+  b=$(screen | tr '>' '\n' | grep 'content-desc="Update"' | tail -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9\n' ' ')
+  read -r x1 y1 x2 y2 <<<"$b"
+  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+  # Android first wants this app to be allowed to install others, then asks about the update itself.
+  # Its screens slide in and can miss a tap, so look at what is there and answer that.
+  for _ in $(seq 40); do
+    sleep 3
+    now=$(adb shell dumpsys package $APP | grep -m1 versionName | tr -d '\r ' || true)
+    if [ -n "$now" ] && [ "$now" != "versionName=0.0.1" ]; then break; fi
+    seen=$(screen)
+    if grep -q 'text="Allow from this source"' <<<"$seen"; then
+      allowed=$(adb shell appops get $APP REQUEST_INSTALL_PACKAGES | tr -d '\r')
+      echo "Android's switch: $allowed"
+      if grep -q ": allow" <<<"$allowed"; then adb shell input keyevent KEYCODE_BACK; else tap 'text="Allow from this source"'; fi
+    elif grep -q 'text="Settings"' <<<"$seen"; then echo "tapping Settings"; tap 'text="Settings"' || true
+    elif grep -q 'text="Update"' <<<"$seen"; then echo "tapping Update"; tap 'text="Update"' || true
+    elif grep -q 'content-desc="Install"' <<<"$seen"; then echo "tapping Install"; tap 'content-desc="Install"' || true
+    else grep -oE '(text|content-desc)="[^"]+"' <<<"$seen" | head -4 | tr '\n' ' ' || true; echo
+    fi
+  done
+  echo "now: $now"
+  if [ "$now" = "versionName=0.0.1" ]; then
+    adb shell dumpsys window | grep mCurrentFocus || true
+    adb logcat -d | grep -iE "flutter|JustPrint|PackageInstaller|InstallStart" | tail -40 || true
+    exit 1
+  fi
+  sleep 3
+  screen | grep -oE '(text|content-desc)="[^"]+"' || true
+  adb exec-out screencap -p > after-update.png
+  adb uninstall $APP
+  ;;
 start)
   adb install -r JustPrint.apk
   adb logcat -c

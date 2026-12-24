@@ -2,7 +2,7 @@
 
 # Just Print
 
-Print documents and photos from your phone. No ads, no account, nothing leaves your Wi-Fi.
+Print documents and photos from your phone. No ads, no account, your files never leave your Wi-Fi.
 
 <p>
 <img src="docs/screens/01-home.png" width="19%" alt="Home screen with the chosen printer">
@@ -18,6 +18,7 @@ Print documents and photos from your phone. No ads, no account, nothing leaves y
 - Prints only the pages you choose, for example 1-3, 5
 - Moves, sizes and turns the content, and adjusts greyscale, colour, brightness and contrast
 - Keeps a list of your prints on the phone, ready to print again
+- On Android, tells you when there is a new version and installs it for you
 - Speaks English and Romanian: it follows the phone, or tap the globe on the home screen
 
 ## Install on Android
@@ -27,6 +28,8 @@ Needs Android 7 or newer.
 1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download **JustPrint.apk** from the newest one.
 2. Tap the downloaded file.
 3. Android asks whether your browser or file app may install apps. Allow it, go back and tap **Install**. If Play Protect warns that it does not know the app, choose to install anyway.
+
+From version 0.2.0 on, an **Update** button appears in the corner of the home screen when there is a newer version. It downloads the file and opens Android's installer. The first time, Android asks you to allow Just Print to install apps. Your printers and prints stay.
 
 Google is adding [developer verification](https://developer.android.com/developer-verification/guides) for apps from outside its store. It started in four countries in September 2026 and is due everywhere in 2027. After that, installing will need extra steps on the phone unless this app is registered.
 
@@ -87,7 +90,7 @@ The app draws each page itself, in the exact pixels the printer asks for, and se
 
 ### Release
 
-To release, publish a new release on GitHub with a tag such as `v0.2.0`; the build adds both files to it. Pushing to `main` builds the APK. Put `[ios]` in the commit message, or start the workflow by hand to build for iPhone too.
+To release, publish a new release on GitHub with a tag such as `v0.2.0`; the build adds both files to it. Raise `version` in `pubspec.yaml` to the same number first: phones compare it with the tag, and offer the update once **JustPrint.apk** is attached. Pre-releases count. Pushing to `main` builds the APK. Put `[ios]` in the commit message, or start the workflow by hand to build for iPhone too.
 
 ### Signing the Android app
 
@@ -95,6 +98,6 @@ Android only updates an app that is signed with the same key. Add two repository
 
 ## Privacy
 
-The app talks only to printers on your network. It has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them.
+The app sends what you print only to printers on your network. On Android it also asks GitHub for the list of releases when it starts, to see if there is a newer version. That request holds nothing about you or your prints, though GitHub sees your internet address as any website does. The app has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them.
 
 The typeface is [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License.

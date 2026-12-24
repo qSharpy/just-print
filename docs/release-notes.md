@@ -3,6 +3,7 @@ See the [install instructions](https://github.com/qSharpy/just-print#install-on-
 New in this version:
 
 - The app is now also in Romanian. It follows the phone's language, or tap the globe on the home screen to choose.
+- On Android, the app tells you when there is a new version and installs it for you. This works from this version on, so install this one by hand.
 
 What has been tried:
 

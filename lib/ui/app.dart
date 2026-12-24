@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
+import '../data/updates.dart';
 import '../engine/document.dart';
 import '../engine/printer.dart';
 import '../l10n/l10n.dart';
@@ -14,12 +15,21 @@ import 'theme.dart';
 
 /// The parts every screen needs. [caps] holds what the chosen printer last said about itself.
 class AppScope extends InheritedNotifier<Listenable> {
-  AppScope({super.key, required this.store, required this.printerStatus, required this.temp, required super.child})
-    : super(notifier: Listenable.merge([store, printerStatus]));
+  AppScope({
+    super.key,
+    required this.store,
+    required this.printerStatus,
+    required this.temp,
+    this.updates,
+    required super.child,
+  }) : super(notifier: Listenable.merge([store, printerStatus, updates]));
 
   final Store store;
   final PrinterStatus printerStatus;
   final Directory temp;
+
+  /// Null where the app cannot update itself, as on an iPhone.
+  final Updates? updates;
 
   static AppScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!;
   static AppScope read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!;
@@ -104,9 +114,10 @@ class PrinterStatus extends ChangeNotifier {
 }
 
 class JustPrintApp extends StatefulWidget {
-  const JustPrintApp({super.key, required this.store, required this.temp});
+  const JustPrintApp({super.key, required this.store, required this.temp, this.updates});
   final Store store;
   final Directory temp;
+  final Updates? updates;
 
   @override
   State<JustPrintApp> createState() => _JustPrintAppState();
@@ -125,12 +136,16 @@ class _JustPrintAppState extends State<JustPrintApp> with WidgetsBindingObserver
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Tells the phone side that files shared to the app can be handed over now.
       _incoming.invokeMethod<void>('ready').catchError((_) {});
+      unawaited(widget.updates?.check());
     });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _status.watch(true);
+    if (state == AppLifecycleState.resumed) {
+      _status.watch(true);
+      unawaited(widget.updates?.check());
+    }
     if (state == AppLifecycleState.paused) _status.watch(false);
   }
 
@@ -161,6 +176,7 @@ class _JustPrintAppState extends State<JustPrintApp> with WidgetsBindingObserver
     store: widget.store,
     printerStatus: _status,
     temp: widget.temp,
+    updates: widget.updates,
     child: ListenableBuilder(
       listenable: widget.store,
       builder: (_, _) => MaterialApp(
