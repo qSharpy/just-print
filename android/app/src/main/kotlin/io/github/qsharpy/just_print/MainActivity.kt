@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -88,6 +89,7 @@ class MainActivity : FlutterActivity() {
         contentResolver.openInputStream(uri)!!.use { src -> target.outputStream().use { src.copyTo(it) } }
         mapOf("path" to target.path, "name" to name, "mime" to mime)
     } catch (e: Exception) {
+        Log.w("JustPrint", "Could not read a shared file", e)
         null
     }
 }

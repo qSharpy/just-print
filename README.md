@@ -45,8 +45,8 @@ With a free account the app stops opening after 7 days unless AltStore renews it
 
 | Printer | State |
 |---|---|
-| Xerox WorkCentre 3025BI | Built to what the real printer reports. Not yet printed on. |
-| Epson L18050 | Built to a guess at what it reports. Untested. |
+| Xerox WorkCentre 3025BI | Works. Printed on from an Android phone on 24 December 2026. |
+| Epson L18050 | Untested. Built to a guess at what it reports. |
 | Other network printers | Should work if they support AirPrint, Mopria or IPP Everywhere. |
 | Older printers without those | Use **More > Use the phone's print dialog**, with the maker's print plug-in on Android. |
 
