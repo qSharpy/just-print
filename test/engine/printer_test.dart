@@ -20,6 +20,15 @@ void main() {
     expect(ref.id, 'abc-1');
   });
 
+  test('the hardware address is left out of the printer name', () {
+    String short(String name) => PrinterRef(id: '', name: name, uri: Uri()).shortName;
+    expect(short('Xerox WorkCentre 3025 (24:DE:B1)'), 'Xerox WorkCentre 3025');
+    expect(short('Xerox WorkCentre 3025 (XRX9C934EDF7ECF)'), 'Xerox WorkCentre 3025');
+    expect(short('EPSON L18050 Series'), 'EPSON L18050 Series');
+    expect(short('Printer (Office)'), 'Printer (Office)');
+    expect(short('(24:DE:B1)'), '(24:DE:B1)');
+  });
+
   test('a service that has not been resolved yet is ignored', () {
     expect(refFromService(BonsoirService(name: 'x', type: '_ipp._tcp', port: 0)), null);
   });

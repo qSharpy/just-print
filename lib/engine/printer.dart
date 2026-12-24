@@ -19,6 +19,15 @@ class PrinterRef {
   final String model;
   final String location;
 
+  /// The name without the hardware address that some printers add, as in "WorkCentre 3025 (24:DE:B1)".
+  String get shortName {
+    final short = name.replaceFirst(
+      RegExp(r'\s*\((?:XRX)?[0-9A-F]{2}(?::?[0-9A-F]{2}){2,}\)$', caseSensitive: false),
+      '',
+    );
+    return short.isEmpty ? name : short;
+  }
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,

@@ -422,9 +422,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         ),
                         child: Text(
                           switch (scope.printerStatus.reach) {
-                            Reach.away => '${scope.store.printer!.name} is not answering',
-                            _ when caps?.problem != null => '${scope.store.printer!.name}: ${caps!.problem}',
-                            _ => 'on ${scope.store.printer!.name}',
+                            Reach.away => '${scope.store.printer!.shortName} is not answering',
+                            _ when caps?.problem != null => '${scope.store.printer!.shortName}: ${caps!.problem}',
+                            _ => 'on ${scope.store.printer!.shortName}',
                           },
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

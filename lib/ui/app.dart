@@ -38,6 +38,8 @@ class PrinterStatus extends ChangeNotifier {
   PrinterCaps? caps;
   PrinterRef? _for;
   int _turn = 0;
+  Timer? _next;
+  bool _watching = true;
 
   void _onStore() {
     final now = store.printer;
@@ -50,6 +52,7 @@ class PrinterStatus extends ChangeNotifier {
   Future<void> refresh() async {
     final printer = store.printer;
     final turn = ++_turn;
+    _next?.cancel();
     if (printer == null) {
       reach = Reach.none;
       notifyListeners();
@@ -65,6 +68,19 @@ class PrinterStatus extends ChangeNotifier {
     if (answer != null) caps = answer;
     reach = answer == null ? Reach.away : Reach.ready;
     notifyListeners();
+    _askAgainWhileBusy();
+  }
+
+  /// Many printers still say "printing" for a moment after the last page is out.
+  void _askAgainWhileBusy() {
+    _next?.cancel();
+    if (_watching && caps?.state == 4) _next = Timer(const Duration(seconds: 3), refresh);
+  }
+
+  /// No questions to the printer while the app is out of sight.
+  void watch(bool visible) {
+    _watching = visible;
+    visible ? unawaited(refresh()) : _next?.cancel();
   }
 
   /// Puts in an answer that was just fetched elsewhere.
@@ -74,10 +90,13 @@ class PrinterStatus extends ChangeNotifier {
     caps = value;
     reach = Reach.ready;
     notifyListeners();
+    _askAgainWhileBusy();
   }
 
   @override
   void dispose() {
+    _turn++;
+    _next?.cancel();
     store.removeListener(_onStore);
     super.dispose();
   }
@@ -110,7 +129,8 @@ class _JustPrintAppState extends State<JustPrintApp> with WidgetsBindingObserver
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_status.refresh());
+    if (state == AppLifecycleState.resumed) _status.watch(true);
+    if (state == AppLifecycleState.paused) _status.watch(false);
   }
 
   Future<void> _onIncoming(MethodCall call) async {

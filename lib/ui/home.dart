@@ -241,7 +241,7 @@ class PrinterTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      printer?.name ?? 'Choose your printer',
+                      printer?.shortName ?? 'Choose your printer',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
