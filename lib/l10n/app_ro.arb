@@ -24,6 +24,8 @@
   "shareHint": "Poți și să trimiți în Just Print un PDF sau o poză din orice altă aplicație.",
   "recentPrints": "Printate recent",
   "seeAll": "Vezi tot",
+  "printRemoved": "Ai șters {title}",
+  "undo": "Adu înapoi",
   "chooseSomething": "Alege ceva\nde printat",
   "chooseYourPrinter": "Alege imprimanta",
   "tapToFind": "Atinge ca să o cauți în rețeaua Wi-Fi",

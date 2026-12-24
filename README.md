@@ -25,7 +25,7 @@ Print documents and photos from your phone. No ads, no account, your files never
 
 Needs Android 7 or newer.
 
-1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download the **.apk** file from the newest one, such as **JustPrint-0.2.1.apk**.
+1. On the phone, open [Releases](https://github.com/qSharpy/just-print/releases) and download the **.apk** file from the newest one, such as **JustPrint-0.2.2.apk**.
 2. Tap the downloaded file.
 3. Android asks whether your browser or file app may install apps. Allow it, go back and tap **Install**. If Play Protect warns that it does not know the app, choose to install anyway.
 
@@ -98,6 +98,6 @@ Android only updates an app that is signed with the same key. Add two repository
 
 ## Privacy
 
-The app sends what you print only to printers on your network. On Android it also asks GitHub for the list of releases when it starts, to see if there is a newer version. That request holds nothing about you or your prints, though GitHub sees your internet address as any website does. The app has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them.
+The app sends what you print only to printers on your network. On Android it also asks GitHub for the list of releases when it starts, to see if there is a newer version. That request holds nothing about you or your prints, though GitHub sees your internet address as any website does. The app has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them. After a swipe, **Undo** can bring the entry back for a few seconds.
 
 The typeface is [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License.

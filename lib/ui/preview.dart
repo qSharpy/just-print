@@ -28,6 +28,7 @@ Future<void> openForPrinting(
   PrintSettings? settings,
 }) async {
   final navigator = Navigator.of(context);
+  ScaffoldMessenger.of(context).hideCurrentSnackBar(); // It would cover the print button.
   unawaited(
     showDialog<void>(
       context: context,

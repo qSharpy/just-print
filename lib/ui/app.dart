@@ -21,6 +21,7 @@ class AppScope extends InheritedNotifier<Listenable> {
     required this.printerStatus,
     required this.temp,
     this.updates,
+    this.version,
     required super.child,
   }) : super(notifier: Listenable.merge([store, printerStatus, updates]));
 
@@ -30,6 +31,9 @@ class AppScope extends InheritedNotifier<Listenable> {
 
   /// Null where the app cannot update itself, as on an iPhone.
   final Updates? updates;
+
+  /// The app's own version, null if the phone did not say.
+  final String? version;
 
   static AppScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!;
   static AppScope read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!;
@@ -114,10 +118,11 @@ class PrinterStatus extends ChangeNotifier {
 }
 
 class JustPrintApp extends StatefulWidget {
-  const JustPrintApp({super.key, required this.store, required this.temp, this.updates});
+  const JustPrintApp({super.key, required this.store, required this.temp, this.updates, this.version});
   final Store store;
   final Directory temp;
   final Updates? updates;
+  final String? version;
 
   @override
   State<JustPrintApp> createState() => _JustPrintAppState();
@@ -177,6 +182,7 @@ class _JustPrintAppState extends State<JustPrintApp> with WidgetsBindingObserver
     printerStatus: _status,
     temp: widget.temp,
     updates: widget.updates,
+    version: widget.version,
     child: ListenableBuilder(
       listenable: widget.store,
       builder: (_, _) => MaterialApp(
