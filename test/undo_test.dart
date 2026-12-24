@@ -30,7 +30,7 @@ void main() {
 
   Future<Store> load() => Store.load(Directory('${dir.path}/data'));
   bool kept(HistoryEntry e) => File(e.files.single.path).existsSync();
-  List<String> titles(Store s) => [for (final e in s.history) e.title];
+  String titles(Store s) => s.history.map((e) => e.title).join(' ');
 
   /// Three prints: c.jpg is the newest, a.jpg the oldest.
   Future<Store> filled() async {
@@ -56,12 +56,12 @@ void main() {
     final store = await filled();
     final b = store.history[1];
     await store.removePrint(b);
-    expect((titles(store), kept(b)), (['c.jpg', 'a.jpg'], true));
+    expect((titles(store), kept(b)), ('c.jpg a.jpg', true));
     await store.restorePrint(b);
     await store.restorePrint(b);
     await store.forgetPrint(b); // It is on the list again, so nothing may go.
-    expect((titles(store), kept(b)), (['c.jpg', 'b.jpg', 'a.jpg'], true));
-    expect(titles(await load()), ['c.jpg', 'b.jpg', 'a.jpg']);
+    expect((titles(store), kept(b)), ('c.jpg b.jpg a.jpg', true));
+    expect(titles(await load()), 'c.jpg b.jpg a.jpg');
   });
 
   test('without undo the files go, at the latest when the app starts again', () async {
@@ -73,7 +73,7 @@ void main() {
     await store.removePrint(b); // The app closes before the undo has run out.
     expect(kept(b), true);
     final again = await load();
-    expect(titles(again), ['a.jpg']);
+    expect(titles(again), 'a.jpg');
     expect((kept(b), kept(a)), (false, true));
   });
 
@@ -137,11 +137,11 @@ void main() {
 
       final c = store.history.first, b = store.history[1];
       await swipe('c.jpg');
-      expect(titles(store), ['b.jpg', 'a.jpg']);
+      expect(titles(store), 'b.jpg a.jpg');
       await shot(t, 'undo-$name-2-removed');
       await t.tap(find.text(undo));
       await settle(t, 1000);
-      expect((titles(store), kept(c)), (['c.jpg', 'b.jpg', 'a.jpg'], true));
+      expect((titles(store), kept(c)), ('c.jpg b.jpg a.jpg', true));
       expect(find.text(undo), findsNothing);
 
       // Left alone, the offer ends by itself and the files go.
@@ -150,9 +150,9 @@ void main() {
       await t.pump(const Duration(seconds: 7));
       await settle(t, 1000);
       expect(find.text(undo), findsNothing);
-      expect((titles(store), kept(b)), (['c.jpg', 'a.jpg'], false));
+      expect((titles(store), kept(b)), ('c.jpg a.jpg', false));
       await t.pumpWidget(const SizedBox());
-      await settle(t);
+      await settle(t, 1200);
     });
   }
 }
