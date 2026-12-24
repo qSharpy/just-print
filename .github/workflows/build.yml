@@ -152,9 +152,10 @@ jobs:
           name: JustPrint-ios-unsigned
           path: JustPrint-unsigned.ipa
 
-  release:
+  # Two jobs, so that a missing Mac at GitHub does not hold back the Android app.
+  release-android:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [android, ios]
+    needs: android
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -162,12 +163,32 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          merge-multiple: true
-          pattern: JustPrint-*
+          name: JustPrint-android
       # Works for a tag pushed with git and for a release published on github.com, which makes the tag.
       - run: |
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --title "Just Print $GITHUB_REF_NAME" --notes-file docs/release-notes.md --prerelease
-          gh release upload "$GITHUB_REF_NAME" JustPrint.apk JustPrint-unsigned.ipa --clobber
+            gh release create "$GITHUB_REF_NAME" --title "Just Print $GITHUB_REF_NAME" --notes-file docs/release-notes.md --prerelease ||
+            gh release view "$GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" JustPrint.apk --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  release-ios:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: ios
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: JustPrint-ios-unsigned
+      # Works for a tag pushed with git and for a release published on github.com, which makes the tag.
+      - run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --title "Just Print $GITHUB_REF_NAME" --notes-file docs/release-notes.md --prerelease ||
+            gh release view "$GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" JustPrint-unsigned.ipa --clobber
         env:
           GH_TOKEN: ${{ github.token }}
