@@ -134,23 +134,26 @@ class Store extends ChangeNotifier {
       return _writing;
     }
     return _writing = () async {
-      do {
-        _again = false;
-        final temp = File('${_file.path}.new');
-        await temp.writeAsString(
-          jsonEncode({
-            'printers': [for (final e in printers) e.toJson()],
-            'printer': printer?.id,
-            'wifis': wifis,
-            'settings': settings.toJson(),
-            'language': language,
-            'history': [for (final e in history) e.toJson()],
-          }),
-          flush: true,
-        );
-        await temp.rename(_file.path);
-      } while (_again);
-      _writing = null;
+      try {
+        do {
+          _again = false;
+          final temp = File('${_file.path}.new');
+          await temp.writeAsString(
+            jsonEncode({
+              'printers': [for (final e in printers) e.toJson()],
+              'printer': printer?.id,
+              'wifis': wifis,
+              'settings': settings.toJson(),
+              'language': language,
+              'history': [for (final e in history) e.toJson()],
+            }),
+            flush: true,
+          );
+          await temp.rename(_file.path);
+        } while (_again);
+      } finally {
+        _writing = null; // Also after a full phone, or nothing would be remembered until the next start.
+      }
     }();
   }
 

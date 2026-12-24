@@ -89,7 +89,11 @@ class _PaperViewState extends State<PaperView> {
 
   Future<void> _load() async {
     final page = widget.page;
-    if (_loaded != page) _image = null;
+    _failed = false;
+    if (_loaded != page) {
+      _image?.dispose();
+      _image = null;
+    }
     try {
       final image = await widget.cache.of(page, widget.longEdge);
       if (!mounted || page != widget.page) return;
@@ -99,7 +103,7 @@ class _PaperViewState extends State<PaperView> {
         _loaded = page;
       });
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted && page == widget.page) setState(() => _failed = true);
     }
   }
 

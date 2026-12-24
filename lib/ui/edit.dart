@@ -81,7 +81,8 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
         ),
-        title: ShrinkLabel(context.l.adjust),
+        // Large text leaves no room for it between the buttons.
+        title: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? null : ShrinkLabel(context.l.adjust),
         actions: [
           TextButton(onPressed: _edit.isPlain ? null : () => _set(const PageEdit()), child: Text(context.l.reset)),
           Padding(
@@ -94,86 +95,82 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
           ),
         ],
       ),
-      body: Column(
+      body: Flex(
+        direction: isSideways(context) ? Axis.horizontal : Axis.vertical,
         children: [
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-              child: Center(
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final layout = widget.page.layout(
-                      widget.settings.paper,
-                      widget.settings.marginsFor(widget.caps),
-                      _edit,
-                    );
-                    final paper = applyBoxFit(BoxFit.contain, layout.paper, box.biggest).destination;
-                    return GestureDetector(
-                      key: const Key('canvas'),
-                      behavior: HitTestBehavior.opaque,
-                      onScaleStart: _start,
-                      onScaleUpdate: (d) => _update(d, paper),
-                      child: PaperView(
-                        page: widget.page,
-                        edit: _edit,
-                        settings: widget.settings,
-                        caps: widget.caps,
-                        cache: widget.cache,
-                        showMargins: true,
-                      ),
-                    );
-                  },
+            child: SafeArea(
+              top: false,
+              right: false,
+              bottom: isSideways(context),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                child: Center(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final layout = widget.page.layout(
+                        widget.settings.paper,
+                        widget.settings.marginsFor(widget.caps),
+                        _edit,
+                      );
+                      final paper = applyBoxFit(BoxFit.contain, layout.paper, box.biggest).destination;
+                      return GestureDetector(
+                        key: const Key('canvas'),
+                        behavior: HitTestBehavior.opaque,
+                        onScaleStart: _start,
+                        onScaleUpdate: (d) => _update(d, paper),
+                        child: PaperView(
+                          page: widget.page,
+                          edit: _edit,
+                          settings: widget.settings,
+                          caps: widget.caps,
+                          cache: widget.cache,
+                          showMargins: true,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
           ),
-          Material(
-            color: scheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            clipBehavior: Clip.antiAlias,
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TabBar(
+          ControlPanel(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TabBar(
+                  controller: _tabs,
+                  onTap: (_) => setState(() {}),
+                  dividerColor: Colors.transparent,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  labelColor: scheme.onSurface,
+                  unselectedLabelColor: scheme.onSurfaceVariant,
+                  indicatorColor: scheme.secondary,
+                  labelStyle: const TextStyle(fontFamily: 'InstrumentSans', fontSize: 16, fontWeight: FontWeight.w600),
+                  tabs: [
+                    Tab(child: ShrinkLabel(context.l.place)),
+                    Tab(child: ShrinkLabel(context.l.look)),
+                    Tab(child: ShrinkLabel(context.l.light)),
+                  ],
+                ),
+                SizedBox(
+                  height: 176,
+                  child: TabBarView(
                     controller: _tabs,
-                    onTap: (_) => setState(() {}),
-                    dividerColor: Colors.transparent,
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    labelColor: scheme.onSurface,
-                    unselectedLabelColor: scheme.onSurfaceVariant,
-                    indicatorColor: scheme.secondary,
-                    labelStyle: const TextStyle(
-                      fontFamily: 'InstrumentSans',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    tabs: [
-                      Tab(child: ShrinkLabel(context.l.place)),
-                      Tab(child: ShrinkLabel(context.l.look)),
-                      Tab(child: ShrinkLabel(context.l.light)),
-                    ],
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [_place(), _look(), _light()],
                   ),
-                  SizedBox(
-                    height: 176,
-                    child: TabBarView(
-                      controller: _tabs,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: [_place(), _look(), _light()],
-                    ),
+                ),
+                if (widget.pageCount > 1)
+                  CheckboxListTile(
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                    title: Text(context.l.useOnAllPages(widget.pageCount), style: const TextStyle(fontSize: 15)),
+                    value: _everyPage,
+                    onChanged: (v) => setState(() => _everyPage = v!),
                   ),
-                  if (widget.pageCount > 1)
-                    CheckboxListTile(
-                      dense: true,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                      title: Text(context.l.useOnAllPages(widget.pageCount), style: const TextStyle(fontSize: 15)),
-                      value: _everyPage,
-                      onChanged: (v) => setState(() => _everyPage = v!),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
         ],
@@ -287,13 +284,7 @@ class _EditScreenState extends State<EditScreen> with SingleTickerProviderStateM
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      _name(tone),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: _edit.tone == tone ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
+                    ShrinkLabel(_name(tone), size: 14, weight: _edit.tone == tone ? FontWeight.w700 : FontWeight.w500),
                   ],
                 ),
               ),

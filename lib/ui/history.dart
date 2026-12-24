@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
@@ -61,47 +62,51 @@ class HistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bad = entry.outcome == JobOutcome.failed || entry.outcome == JobOutcome.cancelled;
-    return Dismissible(
-      key: ValueKey(entry.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: theme.colorScheme.error,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
-        child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
-      ),
-      onDismissed: (_) => _remove(context),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-        leading: Container(
-          width: 52,
-          height: 60,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(10),
+    // Swiping is out of reach with a screen reader, which offers this in its list of actions.
+    return Semantics(
+      customSemanticsActions: {CustomSemanticsAction(label: context.l.removePrint): () => _remove(context)},
+      child: Dismissible(
+        key: ValueKey(entry.id),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          color: theme.colorScheme.error,
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 24),
+          child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
+        ),
+        onDismissed: (_) => _remove(context),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+          leading: Container(
+            width: 52,
+            height: 60,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            padding: const EdgeInsets.all(6),
+            child: HistoryPaper(entry: entry, longEdge: 160),
           ),
-          padding: const EdgeInsets.all(6),
-          child: HistoryPaper(entry: entry, longEdge: 160),
+          title: Text(
+            entry.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            bad
+                ? '${describeTime(context.l, entry.time)}, ${entry.outcome == JobOutcome.failed ? context.l.didNotPrintShort : context.l.cancelledShort}'
+                : describePrint(context.l, entry),
+            style: TextStyle(fontSize: 14, color: bad ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant),
+          ),
+          trailing: IconButton(
+            tooltip: context.l.printAgain(entry.title),
+            icon: const Icon(Icons.replay),
+            onPressed: () => _again(context),
+          ),
+          onTap: () => _again(context),
         ),
-        title: Text(
-          entry.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          bad
-              ? '${describeTime(context.l, entry.time)}, ${entry.outcome == JobOutcome.failed ? context.l.didNotPrintShort : context.l.cancelledShort}'
-              : describePrint(context.l, entry),
-          style: TextStyle(fontSize: 14, color: bad ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant),
-        ),
-        trailing: IconButton(
-          tooltip: context.l.printAgain(entry.title),
-          icon: const Icon(Icons.replay),
-          onPressed: () => _again(context),
-        ),
-        onTap: () => _again(context),
       ),
     );
   }

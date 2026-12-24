@@ -29,29 +29,29 @@ Future<void> openForPrinting(
 }) async {
   final navigator = Navigator.of(context);
   ScaffoldMessenger.of(context).hideCurrentSnackBar(); // It would cover the print button.
-  unawaited(
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const PopScope(
-        canPop: false,
-        child: Center(child: CircularProgressIndicator(color: Colors.white)),
-      ),
+  // Taken away by itself and not by going back, as another file may arrive while this one opens.
+  final waiting = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const PopScope(
+      canPop: false,
+      child: Center(child: CircularProgressIndicator(color: Colors.white)),
     ),
   );
+  unawaited(navigator.push(waiting));
   PrintDocument? doc;
   Message? problem;
-  var tries = 0;
   try {
     doc = await PrintDocument.open(
       files,
-      password: () async => navigator.mounted ? askPassword(navigator.context, again: tries++ > 0) : null,
+      password: (file, {required again}) async =>
+          navigator.mounted ? askPassword(navigator.context, file: file, again: again) : null,
     );
   } catch (e) {
     problem = e is UnreadableFile ? e.message : (l) => l.fileCouldNotOpen;
   }
   if (!navigator.mounted) return doc?.close();
-  navigator.pop();
+  navigator.removeRoute(waiting);
   if (doc == null) {
     say(navigator.context, problem!(navigator.context.l));
     return;
@@ -63,18 +63,28 @@ Future<void> openForPrinting(
   );
 }
 
-Future<String?> askPassword(BuildContext context, {required bool again}) {
+Future<String?> askPassword(BuildContext context, {required String file, required bool again}) {
   final text = TextEditingController();
   return showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(context.l.pdfLocked),
-      content: TextField(
-        controller: text,
-        autofocus: true,
-        obscureText: true,
-        onSubmitted: (v) => Navigator.pop(context, v),
-        decoration: InputDecoration(labelText: context.l.password, errorText: again ? context.l.wrongPassword : null),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(file, maxLines: 2, overflow: TextOverflow.ellipsis),
+          TextField(
+            controller: text,
+            autofocus: true,
+            obscureText: true,
+            onSubmitted: (v) => Navigator.pop(context, v),
+            decoration: InputDecoration(
+              labelText: context.l.password,
+              errorText: again ? context.l.wrongPassword : null,
+            ),
+          ),
+        ],
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l.cancel)),
@@ -273,171 +283,188 @@ class _PreviewScreenState extends State<PreviewScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: Flex(
+        direction: isSideways(context) ? Axis.horizontal : Axis.vertical,
         children: [
           Expanded(
-            child: PageView.builder(
-              controller: _pager,
-              itemCount: count,
-              onPageChanged: (i) => setState(() => _current = i),
-              itemBuilder: (context, i) => Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 18),
-                child: Center(
-                  child: Semantics(
-                    label: _chosen.contains(i) ? context.l.pageWillPrint(i + 1) : context.l.pageLeftOut(i + 1),
-                    child: Stack(
-                      children: [
-                        AnimatedOpacity(
-                          duration: const Duration(milliseconds: 160),
-                          opacity: _chosen.contains(i) ? 1 : 0.35,
-                          child: GestureDetector(
-                            onTap: () => _adjust(settings, caps),
-                            child: PaperView(
-                              page: doc.pages[i],
-                              edit: _edits[i],
-                              settings: settings,
-                              caps: caps,
-                              cache: _cache,
+            child: SafeArea(
+              top: false,
+              right: false,
+              bottom: isSideways(context),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _pager,
+                      itemCount: count,
+                      onPageChanged: (i) => setState(() => _current = i),
+                      itemBuilder: (context, i) => Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 8, 8, 18),
+                        child: Center(
+                          child: Semantics(
+                            button: true,
+                            onTapHint: context.l.adjust,
+                            label: _chosen.contains(i) ? context.l.pageWillPrint(i + 1) : context.l.pageLeftOut(i + 1),
+                            child: Stack(
+                              children: [
+                                AnimatedOpacity(
+                                  duration: const Duration(milliseconds: 160),
+                                  opacity: _chosen.contains(i) ? 1 : 0.35,
+                                  child: GestureDetector(
+                                    onTap: () => _adjust(settings, caps),
+                                    child: PaperView(
+                                      page: doc.pages[i],
+                                      edit: _edits[i],
+                                      settings: settings,
+                                      caps: caps,
+                                      cache: _cache,
+                                    ),
+                                  ),
+                                ),
+                                if (count > 1)
+                                  Positioned(
+                                    right: 4,
+                                    top: 4,
+                                    child: IconButton(
+                                      tooltip: _chosen.contains(i)
+                                          ? context.l.leaveOutPage(i + 1)
+                                          : context.l.printPage(i + 1),
+                                      onPressed: () => _toggle(i),
+                                      iconSize: 30,
+                                      icon: _PageCheck(on: _chosen.contains(i)),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ),
-                        if (count > 1)
-                          Positioned(
-                            right: 4,
-                            top: 4,
-                            child: IconButton(
-                              tooltip: _chosen.contains(i) ? context.l.leaveOutPage(i + 1) : context.l.printPage(i + 1),
-                              onPressed: () => _toggle(i),
-                              iconSize: 30,
-                              icon: _PageCheck(on: _chosen.contains(i)),
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                  if (count > 1)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.25,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              context.l.pageOf(_current + 1, count),
+                              style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant),
+                            ),
+                            TextButton(
+                              key: const Key('pages'),
+                              onPressed: _choosePages,
+                              child: Text(
+                                _chosen.length == count
+                                    ? context.l.printingAll
+                                    : _chosen.isEmpty
+                                    ? context.l.noneChosen
+                                    : context.l.printingRange(formatPageRange(_chosen)),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
-          if (count > 1)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+          ControlPanel(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    context.l.pageOf(_current + 1, count),
-                    style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    runSpacing: 6,
+                    spacing: 12,
+                    children: [
+                      _Stepper(
+                        value: settings.copies,
+                        onChanged: (v) => _set(settings.copyWith(copies: v)),
+                      ),
+                      if (canColor)
+                        _ColorSwitch(
+                          grey: settings.grey,
+                          onChanged: (v) => _set(settings.copyWith(grey: v)),
+                        )
+                      else
+                        Text(
+                          context.l.blackAndWhitePrinter,
+                          style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+                        ),
+                    ],
                   ),
-                  Flexible(
-                    child: TextButton(
-                      key: const Key('pages'),
-                      onPressed: _choosePages,
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('paper'),
+                          onPressed: () => _paperSheet(settings, caps),
+                          icon: const Icon(Icons.insert_drive_file_outlined, size: 20),
+                          label: Text(
+                            settings.paper.name(context.l),
+                            semanticsLabel: '${context.l.paperSize}: ${settings.paper.name(context.l)}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('adjust'),
+                          onPressed: () => _adjust(settings, caps),
+                          icon: const Icon(Icons.tune, size: 20),
+                          label: ShrinkLabel(context.l.adjust),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      key: const Key('print'),
+                      onPressed: _chosen.isEmpty ? null : () => _print(settings),
+                      child: ShrinkLabel(
+                        scope.store.printer == null
+                            ? context.l.chooseAPrinter
+                            : caps != null && caps.delivery == null
+                            ? context.l.printWithPhone
+                            : context.l.printPages(sheets),
+                      ),
+                    ),
+                  ),
+                  if (scope.store.printer != null)
+                    TextButton(
+                      onPressed: () => showPrinters(context),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 40),
+                        foregroundColor: scope.printerStatus.reach == Reach.away
+                            ? scheme.error
+                            : scheme.onSurfaceVariant,
+                      ),
                       child: Text(
-                        _chosen.length == count
-                            ? context.l.printingAll
-                            : _chosen.isEmpty
-                            ? context.l.noneChosen
-                            : context.l.printingRange(formatPageRange(_chosen)),
+                        switch (scope.printerStatus.reach) {
+                          Reach.away => context.l.printerNotAnswering(scope.store.printer!.shortName),
+                          _ when caps?.problem != null =>
+                            '${scope.store.printer!.shortName}: ${caps!.problem!(context.l)}',
+                          _ => context.l.onPrinter(scope.store.printer!.shortName),
+                        },
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
                 ],
-              ),
-            ),
-          Material(
-            color: scheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      runSpacing: 6,
-                      spacing: 12,
-                      children: [
-                        _Stepper(
-                          value: settings.copies,
-                          onChanged: (v) => _set(settings.copyWith(copies: v)),
-                        ),
-                        if (canColor)
-                          _ColorSwitch(
-                            grey: settings.grey,
-                            onChanged: (v) => _set(settings.copyWith(grey: v)),
-                          )
-                        else
-                          Text(
-                            context.l.blackAndWhitePrinter,
-                            style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            key: const Key('paper'),
-                            onPressed: () => _paperSheet(settings, caps),
-                            icon: const Icon(Icons.insert_drive_file_outlined, size: 20),
-                            label: Text(settings.paper.name(context.l), overflow: TextOverflow.ellipsis),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            key: const Key('adjust'),
-                            onPressed: () => _adjust(settings, caps),
-                            icon: const Icon(Icons.tune, size: 20),
-                            label: ShrinkLabel(context.l.adjust),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        key: const Key('print'),
-                        onPressed: _chosen.isEmpty ? null : () => _print(settings),
-                        child: Text(
-                          scope.store.printer == null
-                              ? context.l.chooseAPrinter
-                              : caps != null && caps.delivery == null
-                              ? context.l.printWithPhone
-                              : context.l.printPages(sheets),
-                        ),
-                      ),
-                    ),
-                    if (scope.store.printer != null)
-                      TextButton(
-                        onPressed: () => showPrinters(context),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 40),
-                          foregroundColor: scope.printerStatus.reach == Reach.away
-                              ? scheme.error
-                              : scheme.onSurfaceVariant,
-                        ),
-                        child: Text(
-                          switch (scope.printerStatus.reach) {
-                            Reach.away => context.l.printerNotAnswering(scope.store.printer!.shortName),
-                            _ when caps?.problem != null =>
-                              '${scope.store.printer!.shortName}: ${caps!.problem!(context.l)}',
-                            _ => context.l.onPrinter(scope.store.printer!.shortName),
-                          },
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                ),
               ),
             ),
           ),
@@ -567,7 +594,10 @@ class _Stepper extends StatelessWidget {
         width: 84,
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(context.l.copyCount(value), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(context.l.copyCount(value), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          ),
         ),
       ),
       IconButton.filledTonal(

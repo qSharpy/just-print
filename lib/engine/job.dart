@@ -307,7 +307,7 @@ class PrintJob {
     _report(JobStage.waiting, null);
     var misses = 0;
     var cancelSent = false;
-    final started = DateTime.now();
+    var moved = DateTime.now();
     while (true) {
       if (_cancelled && !cancelSent) {
         cancelSent = true;
@@ -343,10 +343,12 @@ class PrintJob {
                 message: (l) => format ? l.errorPagesNotRead : [l.errorStopped, if (why != null) why(l)].join(' '),
               );
           }
+          final before = _pagesDone;
           _pagesDone = math.max(
             _pagesDone,
             math.min(pagesBefore + (job.number('job-impressions-completed') ?? 0), total),
           );
+          if (_pagesDone > before) moved = DateTime.now();
           final printerNow = IppRequest(IppOp.getPrinterAttributes, printer.uri, version: caps.version)
             ..strings(IppTag.keyword, 'requested-attributes', const ['printer-state', 'printer-state-reasons']);
           final now = (await client.send(printerNow.finish())).group(IppTag.printer);
@@ -363,7 +365,8 @@ class PrintJob {
       }
       if (cancelSent && misses > 0) return const JobResult(JobOutcome.cancelled);
       // Small printers often forget a job the moment it is done.
-      if (misses >= 4 || DateTime.now().difference(started) > const Duration(minutes: 15)) {
+      // A long job may take its time, as long as pages keep coming out.
+      if (misses >= 4 || DateTime.now().difference(moved) > const Duration(minutes: 15)) {
         return const JobResult(JobOutcome.accepted);
       }
       await Future<void>.delayed(const Duration(seconds: 1));
@@ -401,19 +404,23 @@ Future<List<File>> renderJob({
   final copies = repeatCopies ? settings.copies : 1;
   final format = delivery.raster;
   final margins = settings.marginsFor(caps);
+  final sides = sidesFor(settings, caps, pages).$1;
+  // On both sides, each copy starts on a sheet of its own rather than on the back of the one before.
+  final blanks = sides != Sides.one && pages.length.isOdd ? copies - 1 : 0;
   final sheet = RasterPage(
     width: width,
     height: height,
     dpi: dpi,
     color: color,
-    pageCount: pages.length * copies,
-    sides: sidesFor(settings, caps, pages).$1,
+    pageCount: pages.length * copies + blanks,
+    sides: sides,
     quality: settings.quality.ipp,
     mediaName: settings.paper.keyword,
   );
 
   final worker = await _RenderWorker.start();
   final parts = <File>[];
+  File? blank;
   try {
     for (final (i, job) in pages.indexed) {
       check?.call();
@@ -442,17 +449,34 @@ Future<List<File>> renderJob({
       await worker.end();
       parts.add(File(p.join(dir.path, 'page$i')));
     }
+    if (blanks > 0) {
+      blank = File(p.join(dir.path, 'blank'));
+      await worker.begin(
+        sheet: sheet,
+        format: format,
+        matrix: const PageEdit().colorMatrix(),
+        place: pages.first.page.layout(settings.paper, margins, const PageEdit()).onDevice(width, height),
+        picture: null,
+        path: blank.path,
+      );
+      for (var y = 0; y < height; y += 256) {
+        await worker.rows(math.min(256, height - y), null);
+      }
+      await worker.end();
+    }
   } finally {
     worker.stop();
   }
 
-  final order = [for (var c = 0; c < copies; c++) ...parts];
+  final order = [
+    for (var c = 0; c < copies; c++) ...[if (c > 0) ?blank, ...parts],
+  ];
   switch (delivery) {
     case Delivery.jpeg:
       return order;
     case Delivery.pdf:
       final out = File(p.join(dir.path, 'job.pdf'));
-      final bytes = await pagesToPdf(parts, settings.paper, copies: copies);
+      final bytes = await pagesToPdf(order, settings.paper);
       await out.writeAsBytes(bytes);
       return [out];
     case Delivery.urf || Delivery.pwg:
@@ -470,21 +494,22 @@ Future<List<File>> renderJob({
 }
 
 /// Wraps rendered JPEG pages into a PDF at the exact paper size.
-Future<Uint8List> pagesToPdf(List<File> jpegs, Paper paper, {int copies = 1}) async {
-  final data = [for (final f in jpegs) await f.readAsBytes()];
+Future<Uint8List> pagesToPdf(List<File> jpegs, Paper paper) async {
+  // Copies are the same file again, which is kept in the PDF once.
+  final data = {for (final f in jpegs) f.path: await f.readAsBytes()};
+  final order = [for (final f in jpegs) f.path];
   final width = paper.width * 72 / 2540, height = paper.height * 72 / 2540;
   return Isolate.run(() {
     final doc = pw.Document();
-    final images = [for (final d in data) pw.MemoryImage(d)];
-    for (var c = 0; c < copies; c++) {
-      for (final image in images) {
-        doc.addPage(
-          pw.Page(
-            pageFormat: PdfPageFormat(width, height),
-            build: (_) => pw.FullPage(ignoreMargins: true, child: pw.Image(image, fit: pw.BoxFit.fill)),
-          ),
-        );
-      }
+    final images = {for (final MapEntry(:key, :value) in data.entries) key: pw.MemoryImage(value)};
+    for (final path in order) {
+      final image = images[path]!;
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat(width, height),
+          build: (_) => pw.FullPage(ignoreMargins: true, child: pw.Image(image, fit: pw.BoxFit.fill)),
+        ),
+      );
     }
     return doc.save();
   });

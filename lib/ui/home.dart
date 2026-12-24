@@ -144,7 +144,7 @@ class HomeScreen extends StatelessWidget {
                         key: const Key('photos'),
                         onPressed: () => _photos(context),
                         icon: const Icon(Icons.photo_outlined),
-                        label: Text(context.l.photos),
+                        label: ShrinkLabel(context.l.photos),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -153,7 +153,7 @@ class HomeScreen extends StatelessWidget {
                         key: const Key('files'),
                         onPressed: () => _files(context),
                         icon: const Icon(Icons.description_outlined),
-                        label: Text(context.l.files),
+                        label: ShrinkLabel(context.l.files),
                       ),
                     ),
                   ],
@@ -228,6 +228,8 @@ class _Sheet extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               context.l.chooseSomething,
+              // The words are part of a drawing. Below it, the buttons say the same in the phone's text size.
+              textScaler: TextScaler.noScaling,
               style: const TextStyle(
                 fontSize: 21,
                 height: 1.15,
@@ -275,50 +277,53 @@ class PrinterTile extends StatelessWidget {
     return Material(
       color: onCyan ? Colors.white : scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: const Key('printer'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => showPrinters(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Icon(Icons.print_outlined, color: onCyan ? Inks.black : scheme.onSurface),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      printer?.shortName ?? context.l.chooseYourPrinter,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: onCyan ? Inks.black : scheme.onSurface,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          key: const Key('printer'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => showPrinters(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Icon(Icons.print_outlined, color: onCyan ? Inks.black : scheme.onSurface),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        printer?.shortName ?? context.l.chooseYourPrinter,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: onCyan ? Inks.black : scheme.onSurface,
+                        ),
                       ),
-                    ),
-                    Text(
-                      text,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: good
-                            ? (onCyan ? const Color(0xff55616a) : scheme.onSurfaceVariant)
-                            : (onCyan ? Inks.wrong : scheme.error),
+                      Text(
+                        text,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: good
+                              ? (onCyan ? const Color(0xff55616a) : scheme.onSurfaceVariant)
+                              : (onCyan ? Inks.wrong : scheme.error),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              if (status.reach == Reach.asking)
-                const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Inks.cyanDeep),
-                )
-              else
-                Icon(Icons.expand_more, color: onCyan ? Inks.black : scheme.onSurface),
-            ],
+                if (status.reach == Reach.asking)
+                  const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Inks.cyanDeep),
+                  )
+                else
+                  Icon(Icons.expand_more, color: onCyan ? Inks.black : scheme.onSurface),
+              ],
+            ),
           ),
         ),
       ),

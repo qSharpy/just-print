@@ -212,6 +212,8 @@ class _PrintersState extends State<_Printers> with WidgetsBindingObserver {
       final chosen = store.printer?.id == ref.id;
       return ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+        selected: chosen,
+        selectedColor: theme.colorScheme.onSurface,
         leading: Icon(
           chosen ? Icons.check_circle : Icons.print_outlined,
           color: chosen ? theme.colorScheme.secondary : null,
@@ -443,7 +445,7 @@ class _AddressDialogState extends State<_AddressDialog> {
         _error = switch (e) {
           SocketException() || TimeoutException() => context.l.nothingAnswered,
           IppException(:final message) => message(context.l),
-          _ => '$e',
+          _ => context.l.errorNoService, // Something is there, but it does not talk like a printer.
         };
       });
     }

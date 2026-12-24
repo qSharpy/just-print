@@ -79,7 +79,10 @@ class _PrintingScreenState extends State<PrintingScreen> with SingleTickerProvid
         _move();
       },
     );
+    // A phone that locks itself stops the app, on an iPhone in the middle of sending the pages.
+    unawaited(_keepScreenOn(true));
     final result = await job.run();
+    unawaited(_keepScreenOn(false));
     final now = DateTime.now();
     unawaited(
       scope.store.addPrint(
@@ -102,6 +105,9 @@ class _PrintingScreenState extends State<PrintingScreen> with SingleTickerProvid
     _move();
     unawaited(result.outcome == JobOutcome.failed ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact());
   }
+
+  Future<void> _keepScreenOn(bool on) =>
+      const MethodChannel('just_print/screen').invokeMethod<void>('keepOn', on).catchError((_) {});
 
   /// Sends the sheet to where the real one can be by now, never further.
   void _move() {
@@ -212,6 +218,8 @@ class _PrintingScreenState extends State<PrintingScreen> with SingleTickerProvid
       JobOutcome.failed => (l.itDidNotPrint, result!.message?.call(l)),
     };
     final bad = result?.outcome == JobOutcome.failed;
+    final screen = MediaQuery.of(context);
+    final wordsHeight = (screen.size.height - screen.padding.vertical) * (isSideways(context) ? 0.4 : 0.5);
     return PopScope(
       canPop: result != null,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -225,27 +233,41 @@ class _PrintingScreenState extends State<PrintingScreen> with SingleTickerProvid
                 children: [
                   Expanded(child: LayoutBuilder(builder: (_, box) => _feed(box))),
                   const SizedBox(height: 20),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        height: 1.1,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.8,
-                        color: Inks.black,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  // Large text can make the reason of a failure longer than the screen, so the words scroll
+                  // and leave room for the sheet and the button.
                   ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Text(
-                      detail ?? '',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16, height: 1.4, color: Inks.black),
+                    constraints: BoxConstraints(maxHeight: wordsHeight),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 30,
+                                height: 1.1,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.8,
+                                color: Inks.black,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            child: Semantics(
+                              liveRegion: true, // Says "Out of paper" or why it failed.
+                              child: Text(
+                                detail ?? '',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 16, height: 1.4, color: Inks.black),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

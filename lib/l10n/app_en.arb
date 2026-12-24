@@ -66,6 +66,10 @@
       }
     }
   },
+  "removePrint": "Remove from the list",
+  "@removePrint": {
+    "description": "Read aloud by screen readers, which cannot swipe a print off the list."
+  },
   "undo": "Undo",
   "@undo": {
     "description": "Button: put the removed print back on the list."
@@ -511,7 +515,14 @@
   "inkLow": "Ink or toner is running low",
   "printerStopped": "The printer is stopped",
   "errorPageNotShown": "This page could not be shown.",
-  "errorPicture": "This picture could not be opened. It may be damaged or in a format the phone cannot read.",
+  "errorPicture": "\"{file}\" could not be opened. It may be damaged or in a format the phone cannot read.",
+  "@errorPicture": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "errorFileLocked": "\"{file}\" is locked with a password.",
   "@errorFileLocked": {
     "placeholders": {

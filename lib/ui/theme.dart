@@ -82,14 +82,59 @@ ThemeData appTheme(Brightness brightness) {
   );
 }
 
+/// Whether this is a phone on its side, where the controls go next to the page because there is no
+/// room for them below it.
+bool isSideways(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width > size.height && size.height < 560;
+}
+
+/// The controls of a page: below it, or beside it on a phone on its side.
+class ControlPanel extends StatelessWidget {
+  const ControlPanel({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final beside = isSideways(context);
+    final screen = MediaQuery.of(context);
+    const round = Radius.circular(26);
+    return ConstrainedBox(
+      // With large text the controls would push the page off the screen, so there they scroll.
+      constraints: beside
+          ? BoxConstraints.tightFor(
+              width: (screen.size.width * 0.48).clamp(280, 420) + screen.padding.right,
+              height: double.infinity,
+            )
+          : BoxConstraints(maxHeight: (screen.size.height - screen.padding.top) * 0.56),
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: beside ? const BorderRadius.only(topLeft: round) : const BorderRadius.vertical(top: round),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          left: !beside,
+          child: SingleChildScrollView(child: child),
+        ),
+      ),
+    );
+  }
+}
+
 /// A button label that shrinks rather than breaks when the phone's text size is large.
 class ShrinkLabel extends StatelessWidget {
-  const ShrinkLabel(this.text, {super.key, this.size});
+  const ShrinkLabel(this.text, {super.key, this.size, this.weight});
   final String text;
   final double? size;
+  final FontWeight? weight;
   @override
   Widget build(BuildContext context) => FittedBox(
     fit: BoxFit.scaleDown,
-    child: Text(text, maxLines: 1, softWrap: false, style: TextStyle(fontSize: size)),
+    child: Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      style: TextStyle(fontSize: size, fontWeight: weight),
+    ),
   );
 }
