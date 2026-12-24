@@ -3,6 +3,7 @@ name: Build
 on:
   push:
     branches: [main]
+    tags: ['v*']
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
   workflow_dispatch:
@@ -64,7 +65,9 @@ jobs:
           path: JustPrint.apk
 
   ios:
-    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    # macOS minutes are expensive on private repositories, so this runs for releases, by hand,
+    # or when a commit message asks for it.
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.ios) || contains(github.event.head_commit.message, '[ios]')
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
