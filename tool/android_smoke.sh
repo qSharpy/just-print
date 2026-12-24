@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the release APK on a running emulator and checks that it really works there.
-# Usage: android_smoke.sh start|open-pdf|print|romanian   (run from the repository's folder)
+# Usage: android_smoke.sh update|start|open-pdf|print|romanian   (run from the repository's folder)
 set -euo pipefail
 APP=io.github.qsharpy.just_print
 
@@ -25,6 +25,37 @@ tap() { # Taps the middle of the first element with this text
 }
 
 case $1 in
+update)
+  # OldJustPrint.apk calls itself 0.0.1, so it finds the newest real release on GitHub and installs it.
+  adb install -r OldJustPrint.apk
+  adb shell am start -W -n $APP/.MainActivity
+  wait_for "Choose your printer"
+  wait_for 'content-desc="Update"'
+  tap 'content-desc="Update"'
+  wait_for "is out"
+  wait_for "Later"
+  # The sheet covers the first Update button, so the last one is the one to tap.
+  b=$(screen | tr '>' '\n' | grep 'content-desc="Update"' | tail -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9\n' ' ')
+  read -r x1 y1 x2 y2 <<<"$b"
+  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+  # Android first wants this app to be allowed to install others, then asks about the update itself.
+  wait_for 'text="Settings"'
+  tap 'text="Settings"'
+  wait_for "Allow from this source"
+  tap "Allow from this source"
+  sleep 2
+  adb shell input keyevent KEYCODE_BACK
+  wait_for 'text="Update"'
+  tap 'text="Update"'
+  for _ in $(seq 30); do
+    now=$(adb shell dumpsys package $APP | grep -m1 versionName | tr -d '\r ')
+    if [ "$now" != "versionName=0.0.1" ] && [ -n "$now" ]; then echo "updated: $now"; break; fi
+    sleep 2
+  done
+  [ "$now" != "versionName=0.0.1" ]
+  adb exec-out screencap -p > after-update.png
+  adb uninstall $APP
+  ;;
 start)
   adb install -r JustPrint.apk
   adb logcat -c

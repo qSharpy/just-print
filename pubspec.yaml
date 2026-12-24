@@ -44,6 +44,7 @@ dependencies:
   printing: ^6.0.0
   pdf: ^3.14.0
   path: ^1.9.1
+  crypto: ^3.0.6
   ffi: ^2.2.0
   intl: ^0.20.3
   flutter_localizations:

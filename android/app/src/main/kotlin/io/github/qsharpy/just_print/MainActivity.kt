@@ -6,13 +6,17 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.Executors
 
-/** Receives files shared to or opened with the app and hands Dart readable local copies. */
+/**
+ * Receives files shared to or opened with the app and hands Dart readable local copies.
+ * Also opens Android's installer for a new version that Dart has downloaded.
+ */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var pending: Intent? = null
@@ -39,6 +43,32 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "just_print/update").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "version" -> result.success(packageManager.getPackageInfo(packageName, 0).versionName)
+                    "install" -> {
+                        install(File(call.arguments as String))
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                Log.w("JustPrint", "Could not ${call.method} the update", e)
+                result.error("update", e.message, null)
+            }
+        }
+    }
+
+    /** Android asks the person first, and refuses a file that is not signed with this app's key. */
+    private fun install(apk: File) {
+        val uri = FileProvider.getUriForFile(this, "$packageName.updates", apk)
+        startActivity(
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                // In a task of its own, the installer stays open when Android closes this app to replace it.
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
