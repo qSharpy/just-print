@@ -4,6 +4,8 @@
 
 Print documents and photos from your phone. No ads, no account, your files never leave your Wi-Fi.
 
+**[qsharpy.github.io/just-print](https://qsharpy.github.io/just-print/)** has the video, the download and the install steps.
+
 <p>
 <img src="docs/screens/01-home.png" width="19%" alt="Home screen with the chosen printer">
 <img src="docs/screens/02-preview.png" width="19%" alt="Preview of a PDF page on paper">
@@ -98,6 +100,10 @@ The app draws each page itself, in the exact pixels the printer asks for, and se
 ### Add a printer from a report
 
 The lines that start with `ATTR` in a printer report describe that printer to `ippeveprinter`. Read them, save them as `tool/<model>.conf`, and `flutter test test/engine/print_test.dart` prints a page on a stand-in for it. That shows whether the pages arrive in a form the printer says it takes, not how they look on paper.
+
+### The website
+
+`docs/index.html` is the website, served by GitHub Pages from the `docs` folder on `main`. It finds the newest release by itself. When a printer is confirmed, add it to the list there as well as to the table above.
 
 ### Add a language
 

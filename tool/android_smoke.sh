@@ -138,7 +138,12 @@ report)
   done
   echo "in front now: $focus"
   if grep -q "$APP" <<<"$focus"; then exit 1; fi
-  adb shell dumpsys activity activities | grep -m1 "dat=https://github.com"
+  # Chrome covers the page with its welcome screen, so look at what Android was asked to open.
+  adb logcat -d > phone.log
+  if ! grep "START u0.*dat=https://github.com" phone.log; then
+    grep -E "START u0|JustPrint" phone.log | tail -20 || true
+    exit 1
+  fi
   adb shell input keyevent KEYCODE_HOME
   ;;
 wifi)
