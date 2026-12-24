@@ -52,3 +52,7 @@ android/key.properties
 
 # Made from lib/l10n/*.arb by flutter pub get
 lib/l10n/app_localizations*.dart
+
+# Made by tool/build_ios.sh
+/Payload/
+*.ipa

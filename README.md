@@ -92,6 +92,8 @@ The app draws each page itself, in the exact pixels the printer asks for, and se
 
 To release, publish a new release on GitHub with a tag such as `v0.2.0`; the build adds both files to it. Raise `version` in `pubspec.yaml` to the same number first: phones compare it with the tag, and offer the update once the build has attached **JustPrint-X.Y.Z.apk**. Keep the 0.2.1 release: phones with 0.2.0 only know the old file name **JustPrint.apk** and update through it. Pre-releases count. Pushing to `main` builds the APK. Put `[ios]` in the commit message, or start the workflow by hand to build for iPhone too.
 
+GitHub sometimes has no free Mac and gives up on the iPhone file after 15 minutes. The Android app is released all the same. Press **Re-run failed jobs** on the run's page later, or build the file on your own Mac: check out the release's tag, run `tool/build_ios.sh`, and add **JustPrint-unsigned.ipa** to the release. It is unsigned, so no key is involved. Do not connect your Mac to this repository as a self-hosted runner: the repository is public, and [GitHub advises against it](https://docs.github.com/en/actions/reference/security/secure-use), because a stranger's pull request could run code on it.
+
 ### Signing the Android app
 
 Android only updates an app that is signed with the same key. Add two repository secrets, `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, for a keystore whose key is named `justprint`. Without them each build gets a throwaway key, and installing a newer one means removing the old one first, which also clears the print history.

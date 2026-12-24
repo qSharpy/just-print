@@ -6,6 +6,7 @@ on:
     tags: ['v*']
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
     inputs:
       ios:
@@ -23,7 +24,25 @@ permissions:
 env:
   FLUTTER_VERSION: 3.50.4
 
+# The tests, the app and the old version for the update check are built side by side, so that a build
+# takes as long as the slowest of them and not all of them together.
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+        with:
+          version: ${{ env.FLUTTER_VERSION }}
+      - run: flutter analyze
+      - name: Install a simulated printer for the tests
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq cups-ipp-utils avahi-daemon libcups2-dev
+          sudo systemctl start avahi-daemon
+      - run: flutter test --concurrency=1
+
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -33,30 +52,23 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Install Flutter
-        run: |
-          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - run: flutter pub get
-      - run: flutter analyze
-      - name: Install a simulated printer for the tests
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq cups-ipp-utils avahi-daemon libcups2-dev
-          sudo systemctl start avahi-daemon
-      - run: flutter test --concurrency=1
+      # Gradle's downloads. A release starts clean, so that nothing from an earlier build ends up in it.
+      - if: github.ref_type != 'tag'
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock', '.github/workflows/build.yml') }}
+          restore-keys: gradle-
+      - uses: ./.github/actions/flutter
+        with:
+          version: ${{ env.FLUTTER_VERSION }}
       - name: Set up the release key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE" ]; then
-            if [ "${{ github.ref_type }}" = tag ]; then echo "::error::A release needs the signing secrets."; exit 1; fi
-            echo "::warning::No release key set, signing with a throwaway debug key. Updates will need an uninstall first."
-            exit 0
-          fi
-          echo "$KEYSTORE" | base64 -d > android/release.jks
-          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=justprint\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > android/key.properties
+        run: tool/release_key.sh
       - run: flutter build apk --release --build-number ${{ github.run_number }}
       - name: Check the APK
         run: |
@@ -70,9 +82,35 @@ jobs:
         with:
           name: JustPrint-android
           path: JustPrint.apk
-      # The same app under an old version number, to try a real update on the emulator.
-      - name: Build an old version for the update check
-        run: |
+
+  # The same app under an old version number, to try a real update on the emulator.
+  android-old-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      # Only reads: this build is for one kind of processor, so its downloads are not the whole set.
+      - if: github.ref_type != 'tag'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock', '.github/workflows/build.yml') }}
+          restore-keys: gradle-
+      - uses: ./.github/actions/flutter
+        with:
+          version: ${{ env.FLUTTER_VERSION }}
+      - name: Set up the release key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: tool/release_key.sh
+      - run: |
           flutter build apk --release --build-name 0.0.1 --build-number 1 --target-platform android-x64
           mv build/app/outputs/flutter-apk/app-release.apk OldJustPrint.apk
       - uses: actions/upload-artifact@v7
@@ -82,7 +120,7 @@ jobs:
           retention-days: 1
 
   android-emulator:
-    needs: android
+    needs: [android, android-old-version]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -166,21 +204,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - name: Install Flutter
-        run: |
-          git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign --build-number ${{ github.run_number }}
-      - name: Package as an unsigned IPA
-        run: |
-          mkdir Payload
-          cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qry JustPrint-unsigned.ipa Payload
-          ls -l JustPrint-unsigned.ipa
-          plutil -p Payload/Runner.app/ro.lproj/InfoPlist.strings | grep -q "Just Print caută"
-          plutil -extract NSBonjourServices json -o - Payload/Runner.app/Info.plist
-          test "$(plutil -extract CFBundleIdentifier raw Payload/Runner.app/Info.plist)" = io.github.qsharpy.justPrint
+      - uses: ./.github/actions/flutter
+        with:
+          version: ${{ env.FLUTTER_VERSION }}
+      - run: tool/build_ios.sh ${{ github.run_number }}
       - uses: actions/upload-artifact@v7
         with:
           name: JustPrint-ios-unsigned
@@ -189,7 +216,7 @@ jobs:
   # Two jobs, so that a missing Mac at GitHub does not hold back the Android app.
   release-android:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: android
+    needs: [test, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
