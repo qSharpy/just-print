@@ -41,20 +41,30 @@ update)
   read -r x1 y1 x2 y2 <<<"$b"
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
   # Android first wants this app to be allowed to install others, then asks about the update itself.
-  wait_for 'text="Settings"'
-  tap 'text="Settings"'
-  wait_for "Allow from this source"
-  tap "Allow from this source"
-  sleep 2
-  adb shell input keyevent KEYCODE_BACK
-  wait_for 'text="Update"'
-  tap 'text="Update"'
-  for _ in $(seq 30); do
-    now=$(adb shell dumpsys package $APP | grep -m1 versionName | tr -d '\r ')
-    if [ "$now" != "versionName=0.0.1" ] && [ -n "$now" ]; then echo "updated: $now"; break; fi
-    sleep 2
+  # Its screens slide in and can miss a tap, so look at what is there and answer that.
+  for _ in $(seq 40); do
+    sleep 3
+    now=$(adb shell dumpsys package $APP | grep -m1 versionName | tr -d '\r ' || true)
+    if [ -n "$now" ] && [ "$now" != "versionName=0.0.1" ]; then break; fi
+    seen=$(screen)
+    if grep -q 'text="Allow from this source"' <<<"$seen"; then
+      allowed=$(adb shell appops get $APP REQUEST_INSTALL_PACKAGES | tr -d '\r')
+      echo "Android's switch: $allowed"
+      if grep -q ": allow" <<<"$allowed"; then adb shell input keyevent KEYCODE_BACK; else tap 'text="Allow from this source"'; fi
+    elif grep -q 'text="Settings"' <<<"$seen"; then echo "tapping Settings"; tap 'text="Settings"' || true
+    elif grep -q 'text="Update"' <<<"$seen"; then echo "tapping Update"; tap 'text="Update"' || true
+    elif grep -q 'content-desc="Install"' <<<"$seen"; then echo "tapping Install"; tap 'content-desc="Install"' || true
+    else grep -oE '(text|content-desc)="[^"]+"' <<<"$seen" | head -4 | tr '\n' ' ' || true; echo
+    fi
   done
-  [ "$now" != "versionName=0.0.1" ]
+  echo "now: $now"
+  if [ "$now" = "versionName=0.0.1" ]; then
+    adb shell dumpsys window | grep mCurrentFocus || true
+    adb logcat -d | grep -iE "flutter|JustPrint|PackageInstaller|InstallStart" | tail -40 || true
+    exit 1
+  fi
+  sleep 3
+  screen | grep -oE '(text|content-desc)="[^"]+"' || true
   adb exec-out screencap -p > after-update.png
   adb uninstall $APP
   ;;
