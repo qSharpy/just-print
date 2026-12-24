@@ -21,6 +21,7 @@ class AppScope extends InheritedNotifier<Listenable> {
     required this.printerStatus,
     required this.temp,
     this.updates,
+    this.version,
     required super.child,
   }) : super(notifier: Listenable.merge([store, printerStatus, updates]));
 
@@ -30,6 +31,9 @@ class AppScope extends InheritedNotifier<Listenable> {
 
   /// Null where the app cannot update itself, as on an iPhone.
   final Updates? updates;
+
+  /// The app's own version, null if the phone did not say.
+  final String? version;
 
   static AppScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!;
   static AppScope read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!;
@@ -60,7 +64,8 @@ class PrinterStatus extends ChangeNotifier {
     unawaited(refresh());
   }
 
-  Future<void> refresh() async {
+  /// A [quiet] try does not show that it is asking.
+  Future<void> refresh({bool quiet = false}) async {
     final printer = store.printer;
     final turn = ++_turn;
     _next?.cancel();
@@ -69,8 +74,10 @@ class PrinterStatus extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (reach != Reach.ready) reach = Reach.asking;
-    notifyListeners();
+    if (!quiet) {
+      if (reach != Reach.ready) reach = Reach.asking;
+      notifyListeners();
+    }
     PrinterCaps? answer;
     try {
       answer = await fetchCaps(printer.uri).timeout(const Duration(seconds: 15));
@@ -79,13 +86,19 @@ class PrinterStatus extends ChangeNotifier {
     if (answer != null) caps = answer;
     reach = answer == null ? Reach.away : Reach.ready;
     notifyListeners();
-    _askAgainWhileBusy();
+    _askAgain();
   }
 
-  /// Many printers still say "printing" for a moment after the last page is out.
-  void _askAgainWhileBusy() {
+  /// Many printers still say "printing" for a moment after the last page is out. A printer that is
+  /// away may be switched on, or the phone may move to its Wi-Fi.
+  void _askAgain() {
     _next?.cancel();
-    if (_watching && caps?.state == 4) _next = Timer(const Duration(seconds: 3), refresh);
+    if (!_watching) return;
+    if (reach == Reach.away) {
+      _next = Timer(const Duration(seconds: 4), () => refresh(quiet: true));
+    } else if (caps?.state == 4) {
+      _next = Timer(const Duration(seconds: 3), refresh);
+    }
   }
 
   /// No questions to the printer while the app is out of sight.
@@ -101,7 +114,7 @@ class PrinterStatus extends ChangeNotifier {
     caps = value;
     reach = Reach.ready;
     notifyListeners();
-    _askAgainWhileBusy();
+    _askAgain();
   }
 
   @override
@@ -114,10 +127,11 @@ class PrinterStatus extends ChangeNotifier {
 }
 
 class JustPrintApp extends StatefulWidget {
-  const JustPrintApp({super.key, required this.store, required this.temp, this.updates});
+  const JustPrintApp({super.key, required this.store, required this.temp, this.updates, this.version});
   final Store store;
   final Directory temp;
   final Updates? updates;
+  final String? version;
 
   @override
   State<JustPrintApp> createState() => _JustPrintAppState();
@@ -177,6 +191,7 @@ class _JustPrintAppState extends State<JustPrintApp> with WidgetsBindingObserver
     printerStatus: _status,
     temp: widget.temp,
     updates: widget.updates,
+    version: widget.version,
     child: ListenableBuilder(
       listenable: widget.store,
       builder: (_, _) => MaterialApp(

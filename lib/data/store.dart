@@ -90,6 +90,11 @@ class Store extends ChangeNotifier {
   PrintSettings settings = const PrintSettings();
   List<HistoryEntry> history = [];
 
+  /// The Wi-Fi each printer is on, by printer id, as the person wrote it. Phones only tell an app
+  /// the name of the Wi-Fi in exchange for the exact location, which is too much to ask for this.
+  Map<String, String> wifis = {};
+  String? get wifi => wifis[printer?.id];
+
   /// A language chosen in the app, such as "ro", or null to follow the phone.
   String? language;
 
@@ -103,6 +108,9 @@ class Store extends ChangeNotifier {
       final j = jsonDecode(await s._file.readAsString()) as Map<String, Object?>;
       s.printers = (j['printers'] as List? ?? []).map(PrinterRef.fromJson).nonNulls.toList();
       s.printer = s.printers.where((e) => e.id == j['printer']).firstOrNull;
+      if (j['wifis'] case final Map<String, Object?> m) {
+        s.wifis = {for (final MapEntry(:key, :value) in m.entries) key: '$value'};
+      }
       if (j['language'] case final String code) s.language = code;
       if (j['settings'] case final Map<String, Object?> m) s.settings = PrintSettings.fromJson(m);
       for (final e in j['history'] as List? ?? []) {
@@ -110,6 +118,7 @@ class Store extends ChangeNotifier {
           s.history.add(HistoryEntry.fromJson(e as Map<String, Object?>, s._prints));
         } catch (_) {} // One unreadable entry should not lose the others.
       }
+      await s._sweep({for (final e in j['history'] as List? ?? []) (e as Map)['id']});
     } catch (_) {} // First start, or a damaged file: begin empty.
     return s;
   }
@@ -132,6 +141,7 @@ class Store extends ChangeNotifier {
           jsonEncode({
             'printers': [for (final e in printers) e.toJson()],
             'printer': printer?.id,
+            'wifis': wifis,
             'settings': settings.toJson(),
             'language': language,
             'history': [for (final e in history) e.toJson()],
@@ -153,6 +163,15 @@ class Store extends ChangeNotifier {
   Future<void> forgetPrinter(PrinterRef ref) {
     printers = [...printers.where((e) => e.id != ref.id)];
     if (printer?.id == ref.id) printer = printers.firstOrNull;
+    wifis = {...wifis}..remove(ref.id);
+    return _save();
+  }
+
+  /// An empty [name] forgets it.
+  Future<void> nameWifi(PrinterRef ref, String name) {
+    final text = name.trim();
+    wifis = {...wifis}..remove(ref.id);
+    if (text.isNotEmpty) wifis[ref.id] = text;
     return _save();
   }
 
@@ -204,10 +223,32 @@ class Store extends ChangeNotifier {
     await _save();
   }
 
-  Future<void> removePrint(HistoryEntry e) async {
+  /// Takes a print off the list but keeps its files, so that [restorePrint] can bring it back.
+  /// [forgetPrint] ends that. If the app closes before, the next start does it.
+  Future<void> removePrint(HistoryEntry e) {
     history = [...history.where((h) => h.id != e.id)];
-    await _deleteFiles(e);
-    await _save();
+    return _save();
+  }
+
+  Future<void> restorePrint(HistoryEntry e) {
+    if (history.any((h) => h.id == e.id)) return Future.value();
+    final older = history.indexWhere((h) => h.time.isBefore(e.time));
+    history = [...history]..insert(older < 0 ? history.length : older, e);
+    return _save();
+  }
+
+  /// Deletes the files of a removed print, unless it is back on the list.
+  Future<void> forgetPrint(HistoryEntry e) async {
+    if (!history.any((h) => h.id == e.id)) await _deleteFiles(e);
+  }
+
+  /// Deletes files left by prints that were removed just before the app closed.
+  Future<void> _sweep(Set<Object?> listed) async {
+    try {
+      await for (final d in Directory(_prints).list()) {
+        if (!listed.contains(p.basename(d.path))) await d.delete(recursive: true);
+      }
+    } on FileSystemException catch (_) {} // No prints yet. Otherwise the next start tries again.
   }
 
   Future<void> clearHistory() async {

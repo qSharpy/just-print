@@ -28,6 +28,7 @@ Future<void> openForPrinting(
   PrintSettings? settings,
 }) async {
   final navigator = Navigator.of(context);
+  ScaffoldMessenger.of(context).hideCurrentSnackBar(); // It would cover the print button.
   unawaited(
     showDialog<void>(
       context: context,
@@ -186,6 +187,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final scope = AppScope.read(context);
     final printer = scope.store.printer;
     if (printer == null) return showPrinters(context);
+    // The list of printers says what to do about a printer that is away.
+    if (scope.printerStatus.reach == Reach.away) return showPrinters(context);
     final caps = scope.printerStatus.caps;
     if (caps == null) {
       unawaited(scope.printerStatus.refresh());

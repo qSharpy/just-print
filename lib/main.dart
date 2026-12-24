@@ -20,5 +20,7 @@ Future<void> main() async {
   await temp.create(recursive: true);
   // Apple does not let an app install its own update.
   final updates = Platform.isAndroid ? Updates(Directory(p.join(cache, 'updates'))) : null;
-  runApp(JustPrintApp(store: await Store.load(support), temp: temp, updates: updates));
+  runApp(
+    JustPrintApp(store: await Store.load(support), temp: temp, updates: updates, version: await installedVersion()),
+  );
 }

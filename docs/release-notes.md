@@ -2,11 +2,13 @@ See the [install instructions](https://github.com/qSharpy/just-print#install-on-
 
 New in this version:
 
-- While printing, the sheet on the screen waits until the printer says that it is printing, and comes out page by page as the printer counts them.
-- With several pages, you see each page come out, not only the first.
-- The Android file now has the version in its name. **JustPrint.apk** is the same file, for phones that update from 0.2.0.
+- When the printer does not answer, tap it: the app helps you to change to another Wi-Fi. On Android, **Change Wi-Fi** opens the phone's list on top of the app. When the printer answers there, the app says so by itself.
+- You can note which Wi-Fi a printer is on. When it does not answer, the app then says which one to choose.
+- A printer that is switched on later is noticed without leaving the app.
+- Swiped a print off the list by mistake? **Undo** brings it back.
+- The home screen shows the installed version beside the title.
 
-If you have 0.2.0 on Android, the app offers this version by itself. Older versions need to be updated by hand once.
+On Android, version 0.2.1 offers this one by itself. Version 0.2.0 updates to 0.2.1 first. Older versions need to be updated by hand once.
 
 What has been tried:
 
