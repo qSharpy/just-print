@@ -92,19 +92,19 @@ class PdfDocPage extends DocPage {
 }
 
 class ImageDocPage extends DocPage {
-  ImageDocPage(this.path, this.size);
-  final String path;
+  ImageDocPage(this.file, this.size);
+  final SourceFile file;
   @override
   final ui.Size size;
   @override
   ui.Size get natural => size * (2540 / 300);
 
   @override
-  Future<ui.Image> preview(int longEdge) => _decode(path, longEdge);
+  Future<ui.Image> preview(int longEdge) => _decode(file, longEdge);
 
   /// The picture's pixels for printing.
   Future<Bitmap> pixels({int longEdge = 7000}) async {
-    final image = await _decode(path, longEdge);
+    final image = await _decode(file, longEdge);
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
       return Bitmap(image.width, image.height, data!.buffer.asUint8List());
@@ -125,14 +125,16 @@ Future<ui.Image> _toImage(Uint8List bgra, int width, int height) async {
   return frame.image;
 }
 
-Future<ui.Image> _decode(String path, int longEdge) async {
+Future<ui.Image> _decode(SourceFile file, int longEdge, {void Function(int, int)? stored}) async {
   try {
-    final buffer = await ui.ImmutableBuffer.fromFilePath(path);
+    final buffer = await ui.ImmutableBuffer.fromFilePath(file.path);
     final codec = await ui.instantiateImageCodecWithSize(
       buffer,
       getTargetSize: (w, h) {
+        stored?.call(w, h);
         final long = math.max(w, h);
-        if (long <= longEdge) return const ui.TargetImageSize();
+        // A strip would be left with no width at all.
+        if (long <= longEdge || math.min(w, h) * longEdge < long) return const ui.TargetImageSize();
         return w >= h ? ui.TargetImageSize(width: longEdge) : ui.TargetImageSize(height: longEdge);
       },
     );
@@ -140,8 +142,25 @@ Future<ui.Image> _decode(String path, int longEdge) async {
     codec.dispose();
     return frame.image;
   } catch (_) {
-    throw UnreadableFile((l) => l.errorPicture);
+    throw UnreadableFile((l) => l.errorPicture(file.name));
   }
+}
+
+/// A picture's size without holding all of it in memory, which for a large photo is hundreds of
+/// megabytes. The small copy shows the shape after the camera's rotation is applied.
+Future<ui.Size> _sizeOf(SourceFile file) async {
+  var width = 0, height = 0;
+  final small = await _decode(
+    file,
+    256,
+    stored: (w, h) {
+      width = w;
+      height = h;
+    },
+  );
+  final turned = (small.width > small.height) != (width > height) && small.width != small.height;
+  small.dispose();
+  return turned ? ui.Size(height.toDouble(), width.toDouble()) : ui.Size(width.toDouble(), height.toDouble());
 }
 
 class PrintDocument {
@@ -155,8 +174,12 @@ class PrintDocument {
   String title(AppLocalizations l) =>
       files.length == 1 ? files.first.name : l.filesTogether(files.first.name, files.length - 1);
 
-  /// Opens files as one document. [password] is asked again until it fits or it returns null.
-  static Future<PrintDocument> open(List<SourceFile> files, {Future<String?> Function()? password}) async {
+  /// Opens files as one document. [password] is asked for each locked file, [again] after a wrong
+  /// one, until it fits or it returns null.
+  static Future<PrintDocument> open(
+    List<SourceFile> files, {
+    Future<String?> Function(String file, {required bool again})? password,
+  }) async {
     final pages = <DocPage>[];
     final open = <PdfDocument>[];
     try {
@@ -164,8 +187,12 @@ class PrintDocument {
         switch (f.kind) {
           case SourceKind.pdf:
             final PdfDocument doc;
+            var tries = 0;
             try {
-              doc = await PdfDocument.openFile(f.path, passwordProvider: password);
+              doc = await PdfDocument.openFile(
+                f.path,
+                passwordProvider: password == null ? null : () => password(f.name, again: tries++ > 0),
+              );
             } on PdfPasswordException {
               throw UnreadableFile((l) => l.errorFileLocked(f.name));
             } catch (_) {
@@ -174,10 +201,7 @@ class PrintDocument {
             open.add(doc);
             pages.addAll(doc.pages.map(PdfDocPage.new));
           case SourceKind.image:
-            // Decoding small is cheap and gives the shape after the camera's rotation is applied.
-            final probe = await _decode(f.path, 1 << 20);
-            pages.add(ImageDocPage(f.path, ui.Size(probe.width.toDouble(), probe.height.toDouble())));
-            probe.dispose();
+            pages.add(ImageDocPage(f, await _sizeOf(f)));
         }
       }
       if (pages.isEmpty) throw UnreadableFile((l) => l.errorNoPages);

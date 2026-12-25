@@ -166,14 +166,20 @@ class _JustPrintAppState extends State<JustPrintApp> with WidgetsBindingObserver
   Future<void> _onIncoming(MethodCall call) async {
     final context = _navigator.currentContext;
     if (context == null || !context.mounted) return;
+    final unnamed = context.l.sharedFile;
     if (call.method == 'failed') {
       say(context, context.l.fileNotRead);
       return;
     }
-    final files = <SourceFile>[
-      for (final f in (call.arguments as List).cast<Map<Object?, Object?>>())
-        await SourceFile.detect('${f['path']}', name: '${f['name'] ?? context.l.sharedFile}'),
-    ];
+    final files = <SourceFile>[];
+    try {
+      for (final f in (call.arguments as List).cast<Map<Object?, Object?>>()) {
+        files.add(await SourceFile.detect('${f['path']}', name: '${f['name'] ?? unnamed}'));
+      }
+    } on FileSystemException {
+      if (context.mounted) say(context, context.l.fileNotRead);
+      return;
+    }
     if (files.isEmpty || !context.mounted) return;
     await openForPrinting(context, files);
   }

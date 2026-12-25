@@ -8,8 +8,10 @@ Set<int>? parsePageRange(String text, int count) {
   for (final part in tidy.split(RegExp(r'[,;\s]+')).where((s) => s.isNotEmpty)) {
     final m = RegExp(r'^(\d+)?(-)?(\d+)?$').firstMatch(part);
     if (m == null || (m[1] == null && m[3] == null)) return null;
-    final from = int.parse(m[1] ?? '1');
-    final to = m[2] == null ? from : int.parse(m[3] ?? '$count');
+    // A number too long to read is no page either.
+    final from = int.tryParse(m[1] ?? '1'), last = int.tryParse(m[3] ?? '$count');
+    if (from == null || last == null) return null;
+    final to = m[2] == null ? from : last;
     if (from < 1 || to > count || from > to) return null;
     result.addAll([for (var i = from; i <= to; i++) i - 1]);
   }

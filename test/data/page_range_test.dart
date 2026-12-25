@@ -8,7 +8,7 @@ void main() {
     expect(parsePageRange('-2', 9), {0, 1});
     expect(parsePageRange('1 3', 9), {0, 2});
     expect(parsePageRange('2 - 4', 9), {1, 2, 3});
-    for (final bad in ['', '0', '10', '3-1', 'a', '1-99', '-']) {
+    for (final bad in ['', '0', '10', '3-1', 'a', '1-99', '-', '99999999999999999999', '1-99999999999999999999']) {
       expect(parsePageRange(bad, 9), null, reason: bad);
     }
   });

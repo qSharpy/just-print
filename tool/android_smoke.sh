@@ -115,7 +115,13 @@ print)
   if screen | grep -qE 'text="(Select|Open|SELECT|OPEN)"'; then tap 'text="\(Select\|Open\)"'; fi
   wait_for "Print 3 pages"
   tap "Print 3 pages"
+  # The phone must not lock itself while it prints, and may again afterwards.
+  awake() { adb shell dumpsys window windows | grep -q KEEP_SCREEN_ON; }
+  for _ in $(seq 40); do if awake; then KEPT=1; break; fi; done
   wait_for "Collect it from"
+  if [ -z "${KEPT:-}" ]; then echo "the screen was not kept on"; exit 1; fi
+  sleep 1
+  if awake; then echo "the screen is still kept on"; exit 1; fi
   ;;
 wifi)
   # After "print", so the simulated printer is chosen. It goes away, as it does on another Wi-Fi.
