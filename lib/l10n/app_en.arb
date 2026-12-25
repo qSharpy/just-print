@@ -594,5 +594,26 @@
     }
   },
   "errorProtocol": "The printer uses a version of the print protocol this app does not know.",
-  "errorBadAddress": "That does not look like a printer address. Try something like 192.168.1.50."
+  "errorBadAddress": "That does not look like a printer address. Try something like 192.168.1.50.",
+  "sendPrinterReport": "Send printer report",
+  "printerReport": "Printer report",
+  "reportIntro": "Tell us how your printer does, so that the app works on more of them. The report opens on GitHub, where you can read and change it. It becomes public only when you post it, and that needs a free GitHub account.",
+  "reportQuestion": "How does {printer} print?",
+  "@reportQuestion": {
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "verdictGood": "Pages look right",
+  "verdictBad": "Pages look wrong",
+  "verdictNothing": "Nothing comes out",
+  "verdictUntried": "Not tried yet",
+  "reportContents": "What is in the report",
+  "reportPrivacy": "The printer’s model and abilities, and how the last print went. No addresses, serial number, printer name or document names.",
+  "openOnGithub": "Open on GitHub",
+  "copyReport": "Copy the report",
+  "reportCopied": "Report copied",
+  "reportNotOpened": "The browser did not open. Copy the report instead."
 }

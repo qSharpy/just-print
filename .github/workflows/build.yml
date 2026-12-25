@@ -182,6 +182,8 @@ jobs:
           JOB=$(find spool -type f -size +10k -print -quit)
           python3 tool/decode_raster.py "$JOB" spool/page | tee pages.txt
           test "$(wc -l < pages.txt)" = 3
+      - name: It opens a printer report in the browser
+        run: tool/android_smoke.sh report
       - name: It helps when the printer is on another Wi-Fi
         run: tool/android_smoke.sh wifi
       - name: It follows Android's language setting

@@ -11,7 +11,12 @@ runs:
       env:
         VERSION: ${{ inputs.version }}
       run: |
-        git clone --depth 1 -b "$VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+        # GitHub sometimes turns away one of its own machines for a moment.
+        for wait in 10 30 60 0; do
+          git clone --depth 1 -b "$VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter" && break
+          [ "$wait" != 0 ] || exit 1
+          sleep "$wait"
+        done
         echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
     - shell: bash
       run: flutter pub get

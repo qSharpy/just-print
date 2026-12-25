@@ -63,6 +63,12 @@ USB printers are not supported.
 
 If a printer is not found, check that the phone is not on mobile data or a guest network, then try **Search deeper** or **Enter address**.
 
+### Report your printer
+
+Whether your printer works or not, a report helps: tap the printer on the home screen, then **Send printer report**. The app shows what is in it, and opens it on GitHub as a filled-in issue that you can read and change. Nothing is public until you post it there, which needs a free GitHub account.
+
+It holds the printer's model and abilities, and the settings and outcome of the last print. It leaves out addresses, the serial number, the printer's name and the names of your documents.
+
 ### More than one Wi-Fi at home
 
 When the chosen printer does not answer, tap it. On Android, **Change Wi-Fi** opens the phone's own list on top of the app; on an iPhone, choose the Wi-Fi in the Settings app and come back. Just Print looks again on each Wi-Fi, and says so when the printer answers.
@@ -91,6 +97,10 @@ The app draws each page itself, in the exact pixels the printer asks for, and se
 
 `JUST_PRINT_SHOTS=/tmp/shots flutter test test/flow_test.dart` saves a picture of every step.
 
+### Add a printer from a report
+
+The lines that start with `ATTR` in a printer report describe that printer to `ippeveprinter`. Read them, save them as `tool/<model>.conf`, and `flutter test test/engine/print_test.dart` prints a page on a stand-in for it. That shows whether the pages arrive in a form the printer says it takes, not how they look on paper.
+
 ### The website
 
 `docs/index.html` is the website, served by GitHub Pages from the `docs` folder on `main`. It finds the newest release by itself. When a printer is confirmed, add it to the list there as well as to the table above.
@@ -115,6 +125,6 @@ Android only updates an app that is signed with the same key. Add two repository
 
 ## Privacy
 
-The app sends what you print only to printers on your network. On Android it also asks GitHub for the list of releases when it starts and when you come back to it, at most every 15 minutes, to see if there is a newer version. That request holds nothing about you or your prints, though GitHub sees your internet address as any website does. The app has no analytics. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them. After a swipe, **Undo** can bring the entry back for a few seconds.
+The app sends what you print only to printers on your network. On Android it also asks GitHub for the list of releases when it starts and when you come back to it, at most every 15 minutes, to see if there is a newer version. That request holds nothing about you or your prints, though GitHub sees your internet address as any website does. The app has no analytics. A printer report leaves the phone only when you open it on GitHub or copy it. Copies of what you printed stay in the app's own storage; swipe an entry away or use **Clear all** to delete them. After a swipe, **Undo** can bring the entry back for a few seconds.
 
 The typeface is [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License.

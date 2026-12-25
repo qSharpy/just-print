@@ -9,6 +9,7 @@ import '../engine/ipp.dart';
 import '../engine/printer.dart';
 import '../l10n/l10n.dart';
 import 'app.dart';
+import 'report.dart';
 import 'theme.dart';
 
 Future<void> showPrinters(BuildContext context) => showModalBottomSheet<void>(
@@ -37,6 +38,9 @@ class _PrintersState extends State<_Printers> with WidgetsBindingObserver {
   bool _scanned = false;
   String? _busy;
   String? _error;
+
+  /// The printer that was found but would not say what it can do, and why.
+  (PrinterRef, String)? _refused;
 
   @override
   void initState() {
@@ -81,6 +85,7 @@ class _PrintersState extends State<_Printers> with WidgetsBindingObserver {
       _scan = null;
       _scanned = false;
       _error = null;
+      _refused = null;
     });
     _search();
   }
@@ -171,6 +176,7 @@ class _PrintersState extends State<_Printers> with WidgetsBindingObserver {
     setState(() {
       _busy = ref.id;
       _error = null;
+      _refused = null;
     });
     final scope = AppScope.read(context);
     try {
@@ -178,13 +184,26 @@ class _PrintersState extends State<_Printers> with WidgetsBindingObserver {
       await scope.store.choosePrinter(ref);
       scope.printerStatus.know(caps);
       if (mounted) Navigator.of(context).pop();
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = null;
+        // One that is only remembered may be off or elsewhere, which is not worth a report.
+        if (_finder.printers.any((f) => f.id == ref.id)) _refused = (ref, '$e');
         _error = context.l.printerDidNotAnswer(ref.name);
       });
     }
+  }
+
+  void _report() {
+    if (_refused case (final printer, final error)) {
+      unawaited(showReport(context, printer, error: error));
+      return;
+    }
+    final store = AppScope.read(context).store;
+    final printer = store.printer!;
+    final last = store.history.where((h) => h.printer == printer.shortName).firstOrNull;
+    unawaited(showReport(context, printer, last: last, error: last?.message));
   }
 
   Future<void> _byAddress() async {
@@ -290,6 +309,19 @@ class _PrintersState extends State<_Printers> with WidgetsBindingObserver {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
               child: Text(_error!, style: TextStyle(fontSize: 15, color: theme.colorScheme.error)),
+            ),
+          if (_refused != null || printer != null && reach == Reach.ready)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: TextButton.icon(
+                  key: const Key('report-printer'),
+                  onPressed: _report,
+                  icon: const Icon(Icons.outgoing_mail, size: 20),
+                  label: Text(context.l.sendPrinterReport),
+                ),
+              ),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),

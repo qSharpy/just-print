@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the release APK on a running emulator and checks that it really works there.
-# Usage: android_smoke.sh update|start|open-pdf|print|wifi|romanian   (run from the repository's folder)
+# Usage: android_smoke.sh update|start|open-pdf|print|report|wifi|romanian   (run from the repository's folder)
 set -euo pipefail
 APP=io.github.qsharpy.just_print
 
@@ -122,6 +122,35 @@ print)
   if [ -z "${KEPT:-}" ]; then echo "the screen was not kept on"; exit 1; fi
   sleep 1
   if awake; then echo "the screen is still kept on"; exit 1; fi
+  ;;
+report)
+  # After "print", so the simulated printer is chosen and has printed.
+  adb shell am force-stop $APP
+  adb shell am start -W -n $APP/.MainActivity
+  wait_for "Ready"
+  tap "Ready"
+  wait_for "Send printer report"
+  sleep 2
+  tap "Send printer report"
+  wait_for "Pages look right"
+  sleep 2
+  tap "Pages look right"
+  sleep 1
+  tap "Open on GitHub"
+  for _ in $(seq 15); do
+    sleep 2
+    focus=$(adb shell dumpsys window | grep -m1 mCurrentFocus || true)
+    if ! grep -q "$APP" <<<"$focus" && grep -q "/" <<<"$focus"; then break; fi
+  done
+  echo "in front now: $focus"
+  if grep -q "$APP" <<<"$focus"; then exit 1; fi
+  # Chrome covers the page with its welcome screen, so look at what Android was asked to open.
+  adb logcat -d > phone.log
+  if ! grep "START u0.*dat=https://github.com" phone.log; then
+    grep -E "START u0|JustPrint" phone.log | tail -20 || true
+    exit 1
+  fi
+  adb shell input keyevent KEYCODE_HOME
   ;;
 wifi)
   # After "print", so the simulated printer is chosen. It goes away, as it does on another Wi-Fi.
